@@ -45,6 +45,29 @@ def append_row_to_csv(filename, row:list, file_path=None):
         writer.writerow(row)
 
 
+def csv_to_string(filename, file_path=None):
+    """Converts the contents of a CSV file to a string
+    with each field separated by a space.
+
+    Args:
+        filename (str): The name of the CSV file to read.
+        file_path (str): The directory path where the CSV file is located. Defaults to the current directory.
+
+    Returns:
+        str: A string representation of the CSV file's contents.
+    """
+    if file_path is None:
+        file_path = f'./{filename}'
+
+    with open(file_path) as csv_file:
+        reader = csv.reader(csv_file)
+        next(reader)  # Skip the header row
+        out_string = ""
+        for record in reader:
+            out_string += " ".join(record)
+        return out_string.strip()  # Remove the trailing newline character
+
+
 def main():
     """Main function for testing the CSV utility functions."""
     # Example usage of create_csv_file
@@ -64,6 +87,14 @@ def main():
         print(f"Row appended to CSV file '{filename}': {row}")
     except FileNotFoundError:
         print(f"CSV file '{filename}' not found. Please create it first.")
+
+    # Example usage of csv_to_string
+    try:
+        csv_string = csv_to_string(filename)
+        print(f"Contents of CSV file '{filename}':\n{csv_string}")
+    except FileNotFoundError:
+        print(f"CSV file '{filename}' not found.")
+
 
 if __name__ == "__main__":
     main()
