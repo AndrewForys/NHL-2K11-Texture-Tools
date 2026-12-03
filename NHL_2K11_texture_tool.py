@@ -11,6 +11,12 @@ import subprocess
 from pathlib import Path
 import scripts.csv_utils
 
+CSV_PATH = "nhl2k11_table.csv"
+ARCHIVE_0A = "0A"
+ARCHIVE_0B = "-"
+IN = "import"
+OUT = "export"
+WORK = "export/iff_files"
 
 def print_top_menu():
     """Prints the top menu for the NHL 2K11 Texture Tool."""
@@ -21,16 +27,27 @@ def print_top_menu():
     print("2 - Repack jersey textures into .iff files")
     print("3 - Exit")
 
+def run_helper_script(*args, check=True, stderr=None):
+    """Runs a helper script using the current Python interpreter."""
+    return subprocess.run([sys.executable, *args], check=check, stderr=stderr)
+
 
 def main():
     """Main function for the NHL 2K11 Texture Tool."""
+    # create the input, output, and working directories if it doesn't exist
+    Path(IN).mkdir(exist_ok=True)
+    Path(OUT).mkdir(exist_ok=True)
+    Path(WORK).mkdir(exist_ok=True)
+
     while True:
         print_top_menu()
         choice = input("Enter your choice (1-3): ").strip()
         if choice == "1":
-            run_extraction_and_rendering()
+            # run_extraction_and_rendering()
+            pass
         elif choice == "2":
-            run_repacking()
+            # run_repacking()
+            pass
         elif choice == "3":
             print("Exiting the tool. Goodbye!")
             break
