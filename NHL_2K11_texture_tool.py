@@ -5,6 +5,7 @@ Author: Andrew Forys
 github.com/AndrewForys
 """
 
+import glob
 import os
 import sys
 import subprocess
@@ -35,15 +36,25 @@ def run_helper_script(*args, check=True, stderr=None):
 
 
 def run_extraction_and_rendering():
+    """Runs the extraction and rendering process for jersey textures. Creates a CSV file with the extracted texture information."""
     names = input("Enter the names of the jersey textures to extract (space-separated): ").split()
-    names = [str(Path(name.strip().lower()).with_suffix(".iff")) for name in names]
+    names = [str(Path(name.strip().lower()).with_suffix('')) for name in names]
     Path(WORK).mkdir(exist_ok=True)
+    os.remove(f"{OUT}/textures.csv") if os.path.exists(f"{OUT}/textures.csv") else None
+    scripts.csv_utils.create_csv_file(f"{OUT}/textures.csv", ["slot name", "png name"])
 
     run_helper_script("scripts/extract_entries.py", CSV_PATH, ARCHIVE_0A, ARCHIVE_0B, WORK, *names)
     errors = []
     for name in names:
         try:
-            run_helper_script("scripts/render_iff.py", f"{WORK}/{name}", stderr=subprocess.DEVNULL)
+            run_helper_script("scripts/render_iff.py", f"{WORK}/{Path(name).with_suffix(".iff")}", stderr=subprocess.DEVNULL)
+
+            # update the CSV
+            pngs = sorted(glob.glob(os.path.join(OUT, name + "_tex*.png")))
+            csv_fields = [name]
+            for n in range(len(pngs)):
+                csv_fields.append(f"{name}_tex{n}.png")
+            scripts.csv_utils.append_row_to_csv(f"{OUT}/textures.csv", csv_fields)       
         except (subprocess.CalledProcessError):
             print(f"ERROR: failed to render {name}")
             errors.append(name)
@@ -52,6 +63,10 @@ def run_extraction_and_rendering():
         print("The following textures could not be rendered. Verify the names with the CSV file and try again")
         for name in errors:
             print(f" - {name}")
+
+    input(f"Done. {OUT}/textures.csv created. \
+          \nMove it out of {OUT}/ or rename it, otherwise it will be overwritten on next run. \
+          \nPress Enter to return to the main menu...")
 
 
 def main():
