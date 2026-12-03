@@ -19,6 +19,8 @@ for path in sys.argv[1:]:
     secs = sections(d)
     raw = max((s[3] for s in secs), key=len)          # the big texture section
     base = os.path.splitext(path)[0]
+    output_dir = os.path.dirname(os.path.dirname(os.path.abspath(path)))
+    output_base = os.path.join(output_dir, os.path.basename(base))
     print(f"{path}: texture section {len(raw):,} bytes")
     offs = [0]
     if len(raw) >= 698880 + 524288: offs.append(698880)   # second 1024 texture (6 mips each)
@@ -26,4 +28,5 @@ for path in sys.argv[1:]:
         w = dim_for(len(raw) - o)
         if not w: print('  too small to render'); continue
         img = Image.frombytes('RGBA', (w, w), decode_cmpr(raw[o:o + w * w // 2], w, w))
-        img.save(f"{base}_tex{k}.png"); print(f"  wrote {base}_tex{k}.png ({w}x{w})")
+        output_path = f"{output_base}_tex{k}.png"
+        img.save(output_path); print(f"  wrote {output_path} ({w}x{w})")
