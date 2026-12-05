@@ -78,6 +78,21 @@ def record_to_string(csv_file, record, mod_func=None):
     return record_string.strip()
 
 
+def get_length_of_csv(csv_file):
+    """Returns the number of records in a CSV file, excluding the header row.
+
+    Args:
+        csv_file (str): The path of the CSV file to read.
+
+    Returns:
+        int: The number of data records in the CSV file.
+    """
+    with open(csv_file) as csv_file:
+        reader = csv.reader(csv_file)
+        next(reader)  # Skip the header row
+        return sum(1 for row in reader)
+
+
 def main():
     """Main function for testing the CSV utility functions."""
     # Example usage of create_csv_file
@@ -111,6 +126,9 @@ def main():
     # Example usage of record_to_string
     print(f"String representation of record: {record_to_string(path, 1)}")
     print(f"String representation of record: {record_to_string(path, 2)}")
+
+    # Example usage of get_length_of_csv
+    print(get_length_of_csv(path))
 
 
 if __name__ == "__main__":
