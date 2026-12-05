@@ -5,7 +5,7 @@ Author: Andrew Forys
 github.com/AndrewForys
 """
 
-import glob, csv
+import glob
 import os
 import sys
 import subprocess
@@ -45,7 +45,7 @@ def tex_import_csv_mod(record):
     """
     record[0] = f"{OUT_IFF}/{record[0]}.iff {IN_IFF}/{record[0]}.iff"
     for i in range(1, len(record)):
-        record[i] = f"{i - 1}={record[i]}"
+        record[i] = f"{i - 1}={IN}/{record[i]}"
     return record
 
 
@@ -83,6 +83,19 @@ def run_extraction_and_rendering():
           \nPress Enter to return to the main menu...")
 
 
+def run_repacking():
+    """Runs the repacking process for jersey textures."""
+    Path(IN_IFF).mkdir(exist_ok=True)
+        
+    # tex_import
+    end = scripts.csv_utils.get_length_of_csv(f"{OUT}/textures.csv")
+
+    for record in range(1, end):  # Skip the header row
+        record_string = scripts.csv_utils.record_to_string(f"{OUT}/textures.csv", record, mod_func=tex_import_csv_mod)
+        args = record_string.split()
+        print(f"Running tex_import.py with arguments: {record_string}")
+        run_helper_script("scripts/tex_import.py", *args, check=False)
+
 def main():
     """Main function for the NHL 2K11 Texture Tool."""
     # create the import and export directories if it doesn't exist
@@ -95,8 +108,7 @@ def main():
         if choice == "1":
             run_extraction_and_rendering()
         elif choice == "2":
-            # run_repacking()
-            pass
+            run_repacking()
         elif choice == "3":
             print("Exiting the tool. Goodbye!")
             break
