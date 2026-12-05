@@ -59,6 +59,25 @@ def csv_to_string(path, mod_func=None):
         return out_string.strip()  # Remove the trailing newline character
 
 
+def record_to_string(csv_file, record, mod_func=None):
+    """Converts a single CSV record to a string with each field separated by a space.
+
+    Args:
+        record (list): A list of values representing the CSV record.
+        mod_func (callable, optional): A function to modify the record before converting to string. Defaults to None.
+
+    Returns:
+        str: A string representation of the CSV record.
+    """
+    with open(csv_file) as csv_file:
+        rows = list(csv.reader(csv_file))
+        record_string = ""
+        if mod_func:
+            record = mod_func(record)
+        record_string += " ".join(str(field) for field in rows[record]) + " "
+    return record_string.strip()
+
+
 def main():
     """Main function for testing the CSV utility functions."""
     # Example usage of create_csv_file
@@ -88,6 +107,10 @@ def main():
         print(f"Contents of CSV file '{path}':\n{csv_string}")
     except FileNotFoundError:
         print(f"CSV file '{path}' not found.")
+
+    # Example usage of record_to_string
+    print(f"String representation of record: {record_to_string(path, 1)}")
+    print(f"String representation of record: {record_to_string(path, 2)}")
 
 
 if __name__ == "__main__":
