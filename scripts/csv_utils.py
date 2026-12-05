@@ -37,12 +37,13 @@ def append_row_to_csv(path, row:list):
         writer.writerow(row)
 
 
-def csv_to_string(path):
+def csv_to_string(path, mod_func=None):
     """Converts the contents of a CSV file to a string
-    with each field separated by a space.
+    with each field and record separated by a space.
 
     Args:
         path (str): The path of the CSV file to read.
+        mod_func (callable, optional): A function to modify each record before converting to string. Defaults to None.
 
     Returns:
         str: A string representation of the CSV file's contents.
@@ -52,7 +53,9 @@ def csv_to_string(path):
         next(reader)  # Skip the header row
         out_string = ""
         for record in reader:
-            out_string += " ".join(record)
+            if mod_func:
+                record = mod_func(record)
+            out_string += " ".join(str(field) for field in record) + " "
         return out_string.strip()  # Remove the trailing newline character
 
 
@@ -70,9 +73,12 @@ def main():
 
     # Example usage of append_row_to_csv
     row = ['Alice', 30, 'New York', 'USA']
+    row2 = ['Bob', 25, 'Los Angeles']
     try:
         append_row_to_csv(path, row)
         print(f"Row appended to CSV file '{path}': {row}")
+        append_row_to_csv(path, row2)
+        print(f"Row appended to CSV file '{path}': {row2}")
     except FileNotFoundError:
         print(f"CSV file '{path}' not found. Please create it first.")
 
