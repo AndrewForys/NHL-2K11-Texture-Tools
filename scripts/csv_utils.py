@@ -73,7 +73,7 @@ def record_to_string(csv_file, record, mod_func=None):
         rows = list(csv.reader(csv_file))
         record_string = ""
         if mod_func:
-            record = mod_func(record)
+            rows[record] = mod_func(rows[record])
         record_string += " ".join(str(field) for field in rows[record]) + " "
     return record_string.strip()
 
