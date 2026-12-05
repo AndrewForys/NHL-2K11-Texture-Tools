@@ -5,7 +5,7 @@ Author: Andrew Forys
 github.com/AndrewForys
 """
 
-import glob
+import glob, csv
 import os
 import sys
 import subprocess
@@ -17,7 +17,8 @@ ARCHIVE_0A = "0A"
 ARCHIVE_0B = "-"
 IN = "import"
 OUT = "export"
-WORK = "export/iff_files"
+IN_IFF = "import/iff_files"
+OUT_IFF = "export/iff_files"
 
 
 def print_top_menu():
@@ -26,7 +27,7 @@ def print_top_menu():
     print("By Andrew Forys (github.com/AndrewForys)")
     print("-----------------------------")
     print("1 - Extract and render jersey textures")
-    print("2 - Repack jersey textures into .iff files")
+    print("2 - Repack jersey textures into .iff files and patch game archives")
     print("3 - Exit")
 
 
@@ -34,20 +35,33 @@ def run_helper_script(*args, check=True, stderr=None):
     """Runs a helper script using the current Python interpreter."""
     return subprocess.run([sys.executable, *args], check=check, stderr=stderr)
 
+def tex_import_csv_mod(record):
+    """Modifies a CSV record so that it can be used as command-line arguments for the tex_import.py script.
+    
+    ORIG.iff NEW.iff 0=image.png [1=image.png]
+    
+    Args:
+        record (list): A list of strings representing a CSV record; passed by tex_import.py.
+    """
+    record[0] = f"{OUT_IFF}/{record[0]}.iff {IN_IFF}/{record[0]}.iff"
+    for i in range(1, len(record)):
+        record[i] = f"{i - 1}={record[i]}"
+    return record
+
 
 def run_extraction_and_rendering():
     """Runs the extraction and rendering process for jersey textures. Creates a CSV file with the extracted texture information."""
     names = input("Enter the names of the jersey textures to extract (space-separated): ").split()
     names = [str(Path(name.strip().lower()).with_suffix('')) for name in names]
-    Path(WORK).mkdir(exist_ok=True)
+    Path(OUT_IFF).mkdir(exist_ok=True)
     os.remove(f"{OUT}/textures.csv") if os.path.exists(f"{OUT}/textures.csv") else None
     scripts.csv_utils.create_csv_file(f"{OUT}/textures.csv", ["slot name", "png name"])
 
-    run_helper_script("scripts/extract_entries.py", CSV_PATH, ARCHIVE_0A, ARCHIVE_0B, WORK, *names)
+    run_helper_script("scripts/extract_entries.py", CSV_PATH, ARCHIVE_0A, ARCHIVE_0B, OUT_IFF, *names)
     errors = []
     for name in names:
         try:
-            run_helper_script("scripts/render_iff.py", f"{WORK}/{Path(name).with_suffix(".iff")}", stderr=subprocess.DEVNULL)
+            run_helper_script("scripts/render_iff.py", f"{OUT_IFF}/{Path(name).with_suffix(".iff")}", stderr=subprocess.DEVNULL)
 
             # update the CSV
             pngs = sorted(glob.glob(os.path.join(OUT, name + "_tex*.png")))
