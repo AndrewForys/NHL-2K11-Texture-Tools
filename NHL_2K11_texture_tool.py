@@ -28,7 +28,8 @@ def print_top_menu():
     print("-----------------------------")
     print("1 - Extract and render jersey textures")
     print("2 - Repack jersey textures into .iff files and patch game archives")
-    print("3 - Exit")
+    print("3 - Revert 0A to original state")
+    print("4 - Exit")
 
 
 def run_helper_script(*args, check=True, stderr=None):
@@ -126,6 +127,17 @@ def run_repacking():
         print("ERROR: One or more files do not fit in the archive. Please check the output above for details.")
         input("Press Enter to return to the main menu...")
 
+
+def run_revert():
+    """Reverts the 0A archive to its original state using the undo functionality of patch_entries.py and deletes the contents of the patch_undo directory."""
+    result = run_helper_script("scripts/patch_entries.py", CSV_PATH, ARCHIVE_0A, 'undo', check=True)
+    if result.returncode == 0:
+        for f in os.listdir("patch_undo"): os.remove(os.path.join("patch_undo", f))        
+        print("Done. 0A has been reverted to its original state.")
+    else:
+        print("ERROR: Failed to revert 0A to its original state.")
+    input("Press Enter to return to the main menu...")
+
 def main():
     """Main function for the NHL 2K11 Texture Tool."""
     # create the import and export directories if it doesn't exist
@@ -140,10 +152,12 @@ def main():
         elif choice == "2":
             run_repacking()
         elif choice == "3":
+            run_revert()
+        elif choice == "4":
             print("Exiting the tool. Goodbye!")
             break
         else:
-            print("Invalid choice. Please enter a number between 1 and 3.")
+            print("Invalid choice. Please enter the number corresponding one of the options above.")
 
 if __name__ == "__main__":
     main()
