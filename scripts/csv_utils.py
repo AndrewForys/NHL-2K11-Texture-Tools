@@ -93,6 +93,22 @@ def get_length_of_csv(csv_file):
         return sum(1 for row in reader)
 
 
+def get_field(csv_file, record, field_index):
+    """Returns the value of a specific field in a CSV record.
+
+    Args:
+        csv_file (str): The path of the CSV file to read.
+        record (int): The index of the record (row) to access.
+        field_index (int): The index of the field (column) to access.
+
+    Returns:
+        str: The value of the specified field in the specified record.
+    """
+    with open(csv_file) as csv_file:
+        rows = list(csv.reader(csv_file))
+        return rows[record][field_index]
+
+
 def main():
     """Main function for testing the CSV utility functions."""
     # Example usage of create_csv_file
@@ -129,6 +145,9 @@ def main():
 
     # Example usage of get_length_of_csv
     print(get_length_of_csv(path))
+
+    # Example usage of get_field
+    print(get_field(path, 1, 0))  # Should print 'Alice'
 
 
 if __name__ == "__main__":
