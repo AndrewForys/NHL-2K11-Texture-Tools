@@ -88,23 +88,35 @@ def run_repacking():
     Path(IN_IFF).mkdir(exist_ok=True)
         
     # tex_import
-    end = scripts.csv_utils.get_length_of_csv(f"{OUT}/textures.csv")
+    length = scripts.csv_utils.get_length_of_csv(f"{OUT}/textures.csv")
 
-    for record in range(1, end):    # Skip the header row
-        record_string = scripts.csv_utils.record_to_string(f"{OUT}/textures.csv", record, mod_func=tex_import_csv_mod)
-        repack_args = record_string.split()
+    for record in range(1, length):    # Skip the header row
+        filename_import = scripts.csv_utils.get_field(f"{OUT}/textures.csv", record, 0)
+        filename_export = scripts.csv_utils.get_field(f"{OUT}/textures.csv", record, 0)        
+        slot_0 = scripts.csv_utils.get_field(f"{OUT}/textures.csv", record, 1)
+        try:
+            slot_1 = scripts.csv_utils.get_field(f"{OUT}/textures.csv", record, 2)
+        except IndexError:
+            slot_1 = None
+
+        if not slot_1:
+            repack_args = [os.path.join(OUT_IFF, filename_export + ".iff"), os.path.join(IN_IFF, filename_import + ".iff"), '0=' + os.path.join(IN, slot_0)]
+        else:
+            repack_args = [os.path.join(OUT_IFF, filename_export + ".iff"), os.path.join(IN_IFF, filename_import + ".iff"), '0=' + os.path.join(IN, slot_0), '1=' + os.path.join(IN, slot_1)]
+        # print(f"Running tex_import.py with the following arguments: {repack_args}") # debugging line
         run_helper_script("scripts/tex_import.py", *repack_args, check=False)
 
     # patch_entries
     # create a list of arguments for patch_entries.py
     patch_args = []
-    for record in range(1, end):
+    for record in range(1, length):   # Skip the header row
         name = scripts.csv_utils.get_field(f"{OUT}/textures.csv", record, 0)    # get the name of the texture from the CSV
         new_file = os.path.join(IN_IFF, name + ".iff")    # use that name to create the path to the new .iff file
         patch_args += [new_file, name]    # add the new .iff file and the name of the texture to the list of arguments for patch_entries.py
-    print("Running patch_entries.py with the following arguments:")
-    for arg in patch_args:
-        print(f"  {arg}")
+        
+    # print("Running patch_entries.py with the following arguments:") # debugging lines
+    # for arg in patch_args:
+    #     print(f"  {arg}")
     dry_result = run_helper_script("scripts/patch_entries.py", CSV_PATH, ARCHIVE_0A, "copy", *patch_args, "--dry", check=True)   # dry run to ensure files fit in the archive
     if dry_result.returncode == 0:
         run_helper_script("scripts/patch_entries.py", CSV_PATH, ARCHIVE_0A, "copy", *patch_args, check=True)   # run patch_entries.py without the --dry flag to actually patch the game archives
