@@ -7,8 +7,9 @@ Usage:
 
 SRC is an entry name from the CSV (".iff" optional) or the path of a file on disk; DST is an entry name. Only entries entirely inside 0A are supported.
 Rules: the new content must fit in the destination's slot (the gap to the next entry). The destination's
-size field in the file table is updated to the new size. Everything overwritten is saved in ./patch_undo/
-so 'undo' puts it back exactly. Work on the extracted copy of 0A, not your only copy.
+size field in the file table is updated to the new size. The first time a slot is patched, its original bytes
+are saved in ./patch_undo/; patching more slots (or the same slot again) adds to that record and never overwrites a
+saved original, so 'undo' always puts everything back to stock. Work on the extracted copy of 0A, not your only copy.
 """
 import csv, json, os, struct, sys
 
@@ -53,6 +54,7 @@ def main():
             for m in reversed(man):
                 f.seek(m['off']); f.write(open(f"{UNDO}/{m['file']}", 'rb').read())
                 f.seek(TABLE0 + m['idx'] * 16 + 4); f.write(struct.pack('>I', m['old_size']))
+        os.replace(f'{UNDO}/manifest.json', f'{UNDO}/manifest.undone.json')   # patching is allowed again
         print(f"restored {len(man)} entries"); return
     if cmd != 'copy' or len(pairs) % 2 or not pairs: sys.exit(__doc__)
     plan = []
@@ -65,24 +67,32 @@ def main():
         plan.append((S, D))
     if dry: print("dry run only; nothing written"); return
     os.makedirs(UNDO, exist_ok=True)
-    if os.path.exists(f'{UNDO}/manifest.json'): sys.exit(f"{UNDO}/manifest.json exists: run 'undo' first so the saved originals aren't lost")
-    man = []
+    mpath = f'{UNDO}/manifest.json'
+    man = json.load(open(mpath)) if os.path.exists(mpath) else []     # merge into an existing record
+    known = {m['idx']: m for m in man}
+    added = 0
     with open(a_path, 'r+b') as f:
         check_0a(f, a_path)
-        for n, (S, D) in enumerate(plan):
+        for S, D in plan:
             # sanity: table entry must match the CSV
             f.seek(TABLE0 + D['idx'] * 16); z, sz, crc, off = struct.unpack('>IIII', f.read(16))
             if f'{crc:08x}' != D['crc32'] or off * 0x800 != D['off']: sys.exit(f"table entry for {D['name']} doesn't match the CSV; wrong 0A?")
-            keep = max(D['sz'], S['sz'])
-            f.seek(D['off']); old = f.read(keep)
-            fn = f'undo_{n}.bin'; open(f'{UNDO}/{fn}', 'wb').write(old)
-            man.append(dict(off=D['off'], idx=D['idx'], old_size=D['sz'], file=fn, name=D['name']))
-        json.dump(man, open(f'{UNDO}/manifest.json', 'w'), indent=1)
+            need = max(D['sz'], S['sz'])
+            if D['idx'] not in known:                        # first patch of this slot: save the true original bytes
+                f.seek(D['off']); old = f.read(need)
+                fn = f"undo_{D['idx']}.bin"; open(f'{UNDO}/{fn}', 'wb').write(old)
+                m = dict(off=D['off'], idx=D['idx'], old_size=D['sz'], file=fn, name=D['name'])
+                man.append(m); known[D['idx']] = m; added += 1
+            else:                                            # already recorded: keep that original, extend it if the new file is longer
+                m = known[D['idx']]; saved = open(f"{UNDO}/{m['file']}", 'rb').read()
+                if need > len(saved):                        # bytes past the saved range were never written, so they're still original
+                    f.seek(D['off'] + len(saved)); open(f"{UNDO}/{m['file']}", 'ab').write(f.read(need - len(saved)))
+        tmp = mpath + '.tmp'; json.dump(man, open(tmp, 'w'), indent=1); os.replace(tmp, mpath)   # record is on disk before 0A changes
         for S, D in plan:
             if 'file' in S: data = open(S['file'], 'rb').read()
             else: f.seek(S['off']); data = f.read(S['sz'])
             f.seek(D['off']); f.write(data)
             f.seek(TABLE0 + D['idx'] * 16 + 4); f.write(struct.pack('>I', S['sz']))
-    print(f"patched {len(plan)} entries; originals saved in {UNDO}/")
+    print(f"patched {len(plan)} entries ({added} newly recorded); originals saved in {UNDO}/ ({len(man)} slots recorded in total)")
 
 main()
