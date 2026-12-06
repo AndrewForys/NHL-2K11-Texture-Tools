@@ -5,12 +5,10 @@ Author: Andrew Forys
 github.com/AndrewForys
 """
 
-import glob
 import os
 import sys
 import subprocess
 from pathlib import Path
-from turtle import undo
 import scripts.csv_utils
 
 CSV_PATH = "nhl2k11_table.csv"
@@ -33,9 +31,9 @@ def print_top_menu():
     print("4 - Exit")
 
 
-def run_helper_script(*args, check=True, stderr=None):
+def run_helper_script(*args, check=True, stderr=None, stdout=None):
     """Runs a helper script using the current Python interpreter."""
-    return subprocess.run([sys.executable, *args], check=check, stderr=stderr)
+    return subprocess.run([sys.executable, *args], check=check, stderr=stderr, stdout=stdout, text=True)
 
 def tex_import_csv_mod(record):
     """Modifies a CSV record so that it can be used as command-line arguments for the tex_import.py script.
@@ -53,36 +51,36 @@ def tex_import_csv_mod(record):
 
 def run_extraction_and_rendering():
     """Runs the extraction and rendering process for jersey textures. Creates a CSV file with the extracted texture information."""
+    # extract_entries
     names = input("Enter the names of the jersey textures to extract (space-separated): ").split()
-    names = [str(Path(name.strip().lower()).with_suffix('')) for name in names]
     Path(OUT_IFF).mkdir(exist_ok=True)
-    os.remove(f"{OUT}/textures.csv") if os.path.exists(f"{OUT}/textures.csv") else None
+    if os.path.exists(f"{OUT}/textures.csv"): os.remove(f"{OUT}/textures.csv")
     scripts.csv_utils.create_csv_file(f"{OUT}/textures.csv", ["slot name", "png name"])
 
     run_helper_script("scripts/extract_entries.py", CSV_PATH, ARCHIVE_0A, ARCHIVE_0B, OUT_IFF, *names)
-    errors = []
-    for name in names:
-        try:
-            run_helper_script("scripts/render_iff.py", f"{OUT_IFF}/{Path(name).with_suffix(".iff")}", stderr=subprocess.DEVNULL)
 
-            # update the CSV
-            pngs = sorted(glob.glob(os.path.join(OUT, name + "_tex*.png")))
-            csv_fields = [name]
-            for n in range(len(pngs)):
-                csv_fields.append(f"{name}_tex{n}.png")
-            scripts.csv_utils.append_row_to_csv(f"{OUT}/textures.csv", csv_fields)       
-        except (subprocess.CalledProcessError):
-            print(f"ERROR: failed to render {name}")
+    # render_iff
+    errors = []
+    for file in Path(OUT_IFF).glob("*.iff"):
+        result = run_helper_script("scripts/render_iff.py", str(file), check=False, stderr=subprocess.DEVNULL, stdout=subprocess.PIPE)
+        name = file.stem
+        fields = result.stdout.strip().split("\t")   # [file, count, png1, png2, ...]
+        count = int(fields[1])
+        if count == 0:
             errors.append(name)
+            continue
+
+        png_names = [Path(p).name for p in fields[2:]]
+        scripts.csv_utils.append_row_to_csv(f"{OUT}/textures.csv", [name] + png_names)
 
     if errors:
         print("The following textures could not be rendered. Verify the names with the CSV file and try again")
         for name in errors:
             print(f" - {name}")
 
-    input(f"Done. {OUT}/textures.csv created. \
-          \nMove it out of {OUT}/ or rename it, otherwise it will be overwritten on next run. \
-          \nPress Enter to return to the main menu...")
+    print(f"Done. {OUT}/textures.csv created. \
+          \nIt will be overwritten the next time this command is run")
+    input("Press Enter to return to the main menu...")
 
 
 def run_repacking():
@@ -151,7 +149,7 @@ def main():
 
     while True:
         print_top_menu()
-        choice = input("Enter your choice (1-3): ").strip()
+        choice = input("Enter your choice (1-4): ").strip()
         if choice == "1":
             run_extraction_and_rendering()
         elif choice == "2":
