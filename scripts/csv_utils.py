@@ -79,7 +79,7 @@ def record_to_string(csv_file, record, mod_func=None):
 
 
 def get_length_of_csv(csv_file):
-    """Returns the number of records in a CSV file, excluding the header row.
+    """Returns the number of records in a CSV file
 
     Args:
         csv_file (str): The path of the CSV file to read.
@@ -89,7 +89,6 @@ def get_length_of_csv(csv_file):
     """
     with open(csv_file) as csv_file:
         reader = csv.reader(csv_file)
-        next(reader)  # Skip the header row
         return sum(1 for row in reader)
 
 
