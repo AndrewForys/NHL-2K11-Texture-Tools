@@ -90,11 +90,29 @@ def run_repacking():
     # tex_import
     end = scripts.csv_utils.get_length_of_csv(f"{OUT}/textures.csv")
 
-    for record in range(1, end):  # Skip the header row
+    for record in range(1, end):    # Skip the header row
         record_string = scripts.csv_utils.record_to_string(f"{OUT}/textures.csv", record, mod_func=tex_import_csv_mod)
-        args = record_string.split()
-        print(f"Running tex_import.py with arguments: {record_string}")
-        run_helper_script("scripts/tex_import.py", *args, check=False)
+        repack_args = record_string.split()
+        run_helper_script("scripts/tex_import.py", *repack_args, check=False)
+
+    # patch_entries
+    # create a list of arguments for patch_entries.py
+    patch_args = []
+    for record in range(1, end):
+        name = scripts.csv_utils.get_field(f"{OUT}/textures.csv", record, 0)    # get the name of the texture from the CSV
+        new_file = os.path.join(IN_IFF, name + ".iff")    # use that name to create the path to the new .iff file
+        patch_args += [new_file, name]    # add the new .iff file and the name of the texture to the list of arguments for patch_entries.py
+    print("Running patch_entries.py with the following arguments:")
+    for arg in patch_args:
+        print(f"  {arg}")
+    dry_result = run_helper_script("scripts/patch_entries.py", CSV_PATH, ARCHIVE_0A, "copy", *patch_args, "--dry", check=True)   # dry run to ensure files fit in the archive
+    if dry_result.returncode == 0:
+        run_helper_script("scripts/patch_entries.py", CSV_PATH, ARCHIVE_0A, "copy", *patch_args, check=True)   # run patch_entries.py without the --dry flag to actually patch the game archives
+        print("Done. All files have been repacked and patched into 0A.")
+        input("Press Enter to return to the main menu...")
+    else:
+        print("ERROR: One or more files do not fit in the archive. Please check the output above for details.")
+        input("Press Enter to return to the main menu...")
 
 def main():
     """Main function for the NHL 2K11 Texture Tool."""
