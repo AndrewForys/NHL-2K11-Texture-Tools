@@ -84,6 +84,8 @@ col,crt_cl94_home,uniform_col_crt_cl94_home.iff,5d7d8525,254512,uniform_base_col
 col,crt_home,uniform_col_crt_home.iff,f1a36398,303854,uniform_base_col_crt_home.iff,03dc92f6,455157,uniform_frontend_col_crt_home.iff,ca699e74,233846
 col,home,uniform_col_home.iff,882e3064,309513,uniform_base_col_home.iff,b27a8818,384113,uniform_frontend_col_home.iff,6db4d851,239506
 col,mii,uniform_col_mii.iff,7ec629aa,360280,uniform_base_col_mii.iff,9f2f9bcb,66473,uniform_frontend_col_mii.iff,31901167,196089
+cze,away,uniform_cze_away.iff,3236005d,234315,uniform_base_cze_away.iff,0862b821,437366,uniform_frontend_cze_away.iff,d7ace868,165009
+cze,home,uniform_cze_home.iff,ab9a7327,229978,uniform_base_cze_home.iff,91cecb5b,465546,uniform_frontend_cze_home.iff,4e009b12,160672
 dal,alt,,,,uniform_base_dal_alt.iff,a7c0160f,466621,,,
 dal,away,uniform_dal_away.iff,376c8197,300037,uniform_base_dal_away.iff,0d3839eb,466621,uniform_frontend_dal_away.iff,d2f669a2,231019
 dal,cl90_away,uniform_dal_cl90_away.iff,8e468bb9,270673,uniform_base_dal_cl90_away.iff,24beb817,422286,uniform_frontend_dal_cl90_away.iff,27c1ef17,201359
@@ -100,6 +102,8 @@ det,crt_home,uniform_det_crt_home.iff,3ebec4a1,247335,uniform_base_det_crt_home.
 det,home,uniform_det_home.iff,2a604073,258541,uniform_base_det_home.iff,1034f80f,404635,uniform_frontend_det_home.iff,cffaa846,188245
 det,mii,uniform_det_mii.iff,57c74c89,334855,uniform_base_det_mii.iff,b62efee8,70783,uniform_frontend_det_mii.iff,18917444,177741
 det,wc09_alt,uniform_det_wc09_alt.iff,19307bf5,268512,uniform_base_det_wc09_alt.iff,eb4f8a9b,464057,uniform_frontend_det_wc09_alt.iff,22fa8619,198234
+dmk,away,uniform_dmk_away.iff,dfaa0829,241553,uniform_base_dmk_away.iff,e5feb055,448385,uniform_frontend_dmk_away.iff,3a30e01c,172248
+dmk,home,uniform_dmk_home.iff,46067b53,235611,uniform_base_dmk_home.iff,7c52c32f,472826,uniform_frontend_dmk_home.iff,a39c9366,166306
 eca,alt,uniform_eca_alt.iff,721d4cc4,265535,uniform_base_eca_alt.iff,93f4fea5,421561,uniform_frontend_eca_alt.iff,3d4b7409,195517
 edm,alt,uniform_edm_alt.iff,76f5a4a9,306276,uniform_base_edm_alt.iff,971c16c8,380136,uniform_frontend_edm_alt.iff,39a39c64,236826
 edm,away,uniform_edm_away.iff,325c0a84,306589,uniform_base_edm_away.iff,0808b2f8,472409,uniform_frontend_edm_away.iff,d7c6e2b1,237140
@@ -107,6 +111,8 @@ edm,crt_away,uniform_edm_crt_away.iff,78653e8e,304209,uniform_base_edm_crt_away.
 edm,crt_home,uniform_edm_crt_home.iff,e1c94df4,270131,uniform_base_edm_crt_home.iff,13b6bc9a,446245,uniform_frontend_edm_crt_home.iff,da03b018,200863
 edm,home,uniform_edm_home.iff,abf079fe,273347,uniform_base_edm_home.iff,91a4c182,407375,uniform_frontend_edm_home.iff,4e6a91cb,204080
 edm,mii,uniform_edm_mii.iff,79e80c5d,346389,uniform_base_edm_mii.iff,9801be3c,69566,uniform_frontend_edm_mii.iff,36be3490,176072
+fin,away,uniform_fin_away.iff,65612e70,269356,uniform_base_fin_away.iff,5f35960c,429435,uniform_frontend_fin_away.iff,80fbc645,199304
+fin,home,uniform_fin_home.iff,fccd5d0a,267439,uniform_base_fin_home.iff,c699e576,453877,uniform_frontend_fin_home.iff,1957b53f,197386
 fla,alt,uniform_fla_alt.iff,1af47148,280173,uniform_base_fla_alt.iff,fb1dc329,428407,uniform_frontend_fla_alt.iff,55a24985,211065
 fla,away,uniform_fla_away.iff,e53dd9bf,284232,uniform_base_fla_away.iff,df6961c3,474940,uniform_frontend_fla_away.iff,00a7318a,215124
 fla,crt_away,uniform_fla_crt_away.iff,b4d1d7d6,280826,uniform_base_fla_crt_away.iff,46ae26b8,471852,uniform_frontend_fla_crt_away.iff,8f1b2a3a,211719
@@ -218,6 +224,8 @@ sjs,crt_away,uniform_sjs_crt_away.iff,8d89186d,300496,uniform_base_sjs_crt_away.
 sjs,crt_home,uniform_sjs_crt_home.iff,14256b17,300545,uniform_base_sjs_crt_home.iff,e65a9a79,436015,uniform_frontend_sjs_crt_home.iff,2fef96fb,230725
 sjs,home,uniform_sjs_home.iff,23c4abbf,296126,uniform_base_sjs_home.iff,199013c3,383704,uniform_frontend_sjs_home.iff,c65e438a,226306
 sjs,mii,uniform_sjs_mii.iff,4560ab85,324127,uniform_base_sjs_mii.iff,a48919e4,65389,uniform_frontend_sjs_mii.iff,0a369348,167364
+slo,away,uniform_slo_away.iff,6f4f73e0,251703,uniform_base_slo_away.iff,551bcb9c,415935,uniform_frontend_slo_away.iff,8ad59bd5,181719
+slo,home,uniform_slo_home.iff,f6e3009a,250091,uniform_base_slo_home.iff,ccb7b8e6,470606,uniform_frontend_slo_home.iff,1379e8af,180107
 stl,alt,uniform_stl_alt.iff,00633f8a,286525,uniform_base_stl_alt.iff,e18a8deb,391513,uniform_frontend_stl_alt.iff,4f350747,217011
 stl,away,uniform_stl_away.iff,904ded6d,266176,uniform_base_stl_away.iff,aa195511,463501,uniform_frontend_stl_away.iff,75d70558,196662
 stl,crt_away,uniform_stl_crt_away.iff,14be17cd,267641,uniform_base_stl_crt_away.iff,e6c1e6a3,467474,uniform_frontend_stl_crt_away.iff,2f74ea21,198127
@@ -246,6 +254,8 @@ tor,home,uniform_tor_home.iff,c9c9854c,252445,uniform_base_tor_home.iff,f39d3d30
 tor,mii,uniform_tor_mii.iff,9d096101,354809,uniform_base_tor_mii.iff,7ce0d360,67857,uniform_frontend_tor_mii.iff,d25f59cc,195477
 ukr,away,uniform_ukr_away.iff,7b19c9db,257862,uniform_base_ukr_away.iff,414d71a7,448506,uniform_frontend_ukr_away.iff,9e8321ee,188254
 ukr,home,uniform_ukr_home.iff,e2b5baa1,255459,uniform_base_ukr_home.iff,d8e102dd,481892,uniform_frontend_ukr_home.iff,072f5294,185852
+usa,away,uniform_usa_away.iff,a3b5d6be,280665,uniform_base_usa_away.iff,99e16ec2,353660,uniform_frontend_usa_away.iff,462f3e8b,210949
+usa,home,uniform_usa_home.iff,3a19a5c4,282200,uniform_base_usa_home.iff,004d1db8,452463,uniform_frontend_usa_home.iff,df834df1,212484
 van,alt,uniform_van_alt.iff,9e45f1e2,270717,uniform_base_van_alt.iff,7fac4383,401475,uniform_frontend_van_alt.iff,d113c92f,200840
 van,away,uniform_van_away.iff,d3ba22c9,271586,uniform_base_van_away.iff,e9ee9ab5,472733,uniform_frontend_van_away.iff,3620cafc,201709
 van,cl93_away,uniform_van_cl93_away.iff,0e9a8891,255871,uniform_base_van_cl93_away.iff,a462bb3f,396554,uniform_frontend_van_cl93_away.iff,a71dec3f,186497
