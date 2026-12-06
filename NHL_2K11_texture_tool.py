@@ -10,6 +10,7 @@ import os
 import sys
 import subprocess
 from pathlib import Path
+from turtle import undo
 import scripts.csv_utils
 
 CSV_PATH = "nhl2k11_table.csv"
@@ -130,12 +131,16 @@ def run_repacking():
 
 def run_revert():
     """Reverts the 0A archive to its original state using the undo functionality of patch_entries.py and deletes the contents of the patch_undo directory."""
-    result = run_helper_script("scripts/patch_entries.py", CSV_PATH, ARCHIVE_0A, 'undo', check=True)
-    if result.returncode == 0:
-        for f in os.listdir("patch_undo"): os.remove(os.path.join("patch_undo", f))        
-        print("Done. 0A has been reverted to its original state.")
+    if not os.path.exists("patch_undo/manifest.json"):    # check if the manifest.json file exists in the patch_undo directory before attempting to revert 0A
+        print("There are no patches to revert. (patch_undo/manifest.json does not exist.)")
     else:
-        print("ERROR: Failed to revert 0A to its original state.")
+        result = run_helper_script("scripts/patch_entries.py", CSV_PATH, ARCHIVE_0A, 'undo', check=True)
+
+        if result.returncode == 0:
+            for f in os.listdir("patch_undo"): os.remove(os.path.join("patch_undo", f))    # delete all files in the patch_undo directory
+            print("Done. 0A has been reverted to its original state.")
+        else:
+            print("ERROR: Failed to revert 0A to its original state.")
     input("Press Enter to return to the main menu...")
 
 def main():
