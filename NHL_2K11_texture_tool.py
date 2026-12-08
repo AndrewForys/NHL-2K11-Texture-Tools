@@ -1,5 +1,8 @@
-"""A true all-in-one tool for extracting, rendering, and repacking
-jerseys from NHL 2K11 for the Wii.
+"""Command-line interface for extracting, rendering, and repacking
+jersey textures from NHL 2K11 for the Wii.
+
+The menu delegates texture work to helper scripts in ``scripts/`` and uses
+``export/`` and ``import/`` for files produced or consumed by those scripts.
 
 Author: Andrew Forys
 github.com/AndrewForys
@@ -8,6 +11,7 @@ github.com/AndrewForys
 import os
 import sys
 import subprocess
+import time
 from pathlib import Path
 import scripts.csv_utils
 
@@ -21,50 +25,58 @@ OUT_IFF = "export/iff_files"
 
 
 def print_top_menu():
-    """Prints the top menu for the NHL 2K11 Texture Tool."""
+    """Print the main menu and available workflow options."""
     print("===NHL 2K11 Texture Tool===")
     print("By Andrew Forys (github.com/AndrewForys)")
     print("-----------------------------")
-    print("1 - Extract and render jersey textures")
+    print("1 - Extract and render textures")
     print("2 - Repack jersey textures into .iff files and patch game archives")
     print("3 - Revert 0A to original state")
     print("4 - Exit")
 
 
 def run_helper_script(*args, check=True, stderr=None, stdout=None):
-    """Runs a helper script using the current Python interpreter."""
-    return subprocess.run([sys.executable, *args], check=check, stderr=stderr, stdout=stdout, text=True)
+    """Run a helper script with the current Python interpreter.
 
-def tex_import_csv_mod(record):
-    """Modifies a CSV record so that it can be used as command-line arguments for the tex_import.py script.
-    
-    ORIG.iff NEW.iff 0=image.png [1=image.png]
-    
     Args:
-        record (list): A list of strings representing a CSV record; passed by tex_import.py.
+        *args: Script path and command-line arguments passed to Python.
+        check (bool, optional): Raise ``CalledProcessError`` for non-zero exit
+            codes. Defaults to ``True``.
+        stderr: Optional value for the child process's standard error stream.
+        stdout: Optional value for the child process's standard output stream.
+
+    Returns:
+        subprocess.CompletedProcess: The completed helper process.
     """
-    record[0] = f"{OUT_IFF}/{record[0]}.iff {IN_IFF}/{record[0]}.iff"
-    for i in range(1, len(record)):
-        record[i] = f"{i - 1}={IN}/{record[i]}"
-    return record
+    return subprocess.run([sys.executable, *args], check=check, stderr=stderr, stdout=stdout, text=True)
 
 
 def run_extraction_and_rendering():
-    """Runs the extraction and rendering process for jersey textures. Creates a CSV file with the extracted texture information."""
-    # extract_entries
-    names = input("Enter the names of the jersey textures to extract (space-separated): ").split()
+    """Extract selected IFF entries, render them, and create a texture CSV.
+
+    The workflow asks for texture names, extracts matching entries from ``0A``
+    and ``0B``, renders every resulting IFF, and records successful PNG names
+    in ``export/textures.csv``.
+    """
+    # Ask for archive entry names rather than requiring the user to find IFF paths.
+    names = input("Enter the names of the textures to extract (space-separated): ").split()
     Path(OUT_IFF).mkdir(exist_ok=True)
-    if os.path.exists(f"{OUT}/textures.csv"): os.remove(f"{OUT}/textures.csv")
+    if os.path.exists(f"{OUT}/textures.csv"):
+        os.remove(f"{OUT}/textures.csv")
     scripts.csv_utils.create_csv_file(f"{OUT}/textures.csv", ["slot name", "png name"])
 
-    run_helper_script("scripts/extract_entries.py", CSV_PATH, ARCHIVE_0A, ARCHIVE_0B, OUT_IFF, *names)
+    start = time.time() - 2    # timing so that only newly created IFFs are processed, not old ones from previous runs; 2 seconds is a buffer to account for any clock drift or delays in file creation
 
-    # render_iff
+    run_helper_script("scripts/extract_entries.py", CSV_PATH, ARCHIVE_0A, ARCHIVE_0B, OUT_IFF, *names)  # call the helper script to extract IFFs from 0A into export/iff_files
+    new_files = sorted(f for f in Path(OUT_IFF).glob("*.iff") if f.stat().st_mtime >= start)    # timing filter to only include newly created IFFs
+
     errors = []
-    for file in Path(OUT_IFF).glob("*.iff"):
-        result = run_helper_script("scripts/render_iff.py", str(file), check=False, stderr=subprocess.DEVNULL, stdout=subprocess.PIPE)
+    for file in new_files:  # only newly created IFFs are processed, not old ones from previous runs
+        extra = [] if file.stem.startswith("uniform_") else ["--auto"]
+        result = run_helper_script("scripts/render_iff.py", *extra, str(file), check=False, stderr=subprocess.DEVNULL, stdout=subprocess.PIPE)
         name = file.stem
-        fields = result.stdout.strip().split("\t")   # [file, count, png1, png2, ...]
+        # The helper returns: file, texture count, then one PNG name per slot.
+        fields = result.stdout.strip().split("\t")
         count = int(fields[1])
         if count == 0:
             errors.append(name)
@@ -84,15 +96,19 @@ def run_extraction_and_rendering():
 
 
 def run_repacking():
-    """Runs the repacking process for jersey textures."""
-    Path(IN_IFF).mkdir(exist_ok=True)
-        
-    # tex_import
-    length = scripts.csv_utils.get_length_of_csv(f"{OUT}/textures.csv")
+    """Rebuild edited IFFs and patch them into the extracted ``0A`` archive.
 
-    for record in range(1, length):    # Skip the header row
+    Rows in ``export/textures.csv`` identify PNG files in ``import/`` and IFF
+    archive slots to replace. A dry-run patch verifies archive space before
+    the real patch is applied.
+    """
+    Path(IN_IFF).mkdir(exist_ok=True)
+
+    # The first CSV row contains headers, so begin at the first data record.
+    length = scripts.csv_utils.get_length_of_csv(f"{OUT}/textures.csv")
+    for record in range(1, length):
         filename_import = scripts.csv_utils.get_field(f"{OUT}/textures.csv", record, 0)
-        filename_export = scripts.csv_utils.get_field(f"{OUT}/textures.csv", record, 0)        
+        filename_export = scripts.csv_utils.get_field(f"{OUT}/textures.csv", record, 0)
         slot_0 = scripts.csv_utils.get_field(f"{OUT}/textures.csv", record, 1)
         try:
             slot_1 = scripts.csv_utils.get_field(f"{OUT}/textures.csv", record, 2)
@@ -103,23 +119,19 @@ def run_repacking():
             repack_args = [os.path.join(OUT_IFF, filename_export + ".iff"), os.path.join(IN_IFF, filename_import + ".iff"), '0=' + os.path.join(IN, slot_0)]
         else:
             repack_args = [os.path.join(OUT_IFF, filename_export + ".iff"), os.path.join(IN_IFF, filename_import + ".iff"), '0=' + os.path.join(IN, slot_0), '1=' + os.path.join(IN, slot_1)]
-        # print(f"Running tex_import.py with the following arguments: {repack_args}") # debugging line
         run_helper_script("scripts/tex_import.py", *repack_args, check=False)
 
-    # patch_entries
-    # create a list of arguments for patch_entries.py
+    # Build alternating pairs of replacement IFF paths and destination entry names from the first column of the CSV.
     patch_args = []
-    for record in range(1, length):   # Skip the header row
-        name = scripts.csv_utils.get_field(f"{OUT}/textures.csv", record, 0)    # get the name of the texture from the CSV
-        new_file = os.path.join(IN_IFF, name + ".iff")    # use that name to create the path to the new .iff file
-        patch_args += [new_file, name]    # add the new .iff file and the name of the texture to the list of arguments for patch_entries.py
-        
-    # print("Running patch_entries.py with the following arguments:") # debugging lines
-    # for arg in patch_args:
-    #     print(f"  {arg}")
-    dry_result = run_helper_script("scripts/patch_entries.py", CSV_PATH, ARCHIVE_0A, "copy", *patch_args, "--dry", check=True)   # dry run to ensure files fit in the archive
+    for record in range(1, length):
+        name = scripts.csv_utils.get_field(f"{OUT}/textures.csv", record, 0)
+        new_file = os.path.join(IN_IFF, name + ".iff")
+        patch_args += [new_file, name]
+
+    # Validate sizes before copying replacements into the archive.
+    dry_result = run_helper_script("scripts/patch_entries.py", CSV_PATH, ARCHIVE_0A, "copy", *patch_args, "--dry", check=True)
     if dry_result.returncode == 0:
-        run_helper_script("scripts/patch_entries.py", CSV_PATH, ARCHIVE_0A, "copy", *patch_args, check=True)   # run patch_entries.py without the --dry flag to actually patch the game archives
+        run_helper_script("scripts/patch_entries.py", CSV_PATH, ARCHIVE_0A, "copy", *patch_args, check=True)
         print("Done. All files have been repacked and patched into 0A.")
         input("Press Enter to return to the main menu...")
     else:
@@ -128,22 +140,29 @@ def run_repacking():
 
 
 def run_revert():
-    """Reverts the 0A archive to its original state using the undo functionality of patch_entries.py and deletes the contents of the patch_undo directory."""
-    if not os.path.exists("patch_undo/manifest.json"):    # check if the manifest.json file exists in the patch_undo directory before attempting to revert 0A
+    """Undo patches to ``0A`` and clear the patch undo directory.
+
+    The patch manifest marks whether a previous patch operation can be
+    reverted. Without it, no archive changes are attempted.
+    """
+    if not os.path.exists("patch_undo/manifest.json"):
         print("There are no patches to revert. (patch_undo/manifest.json does not exist.)")
     else:
         result = run_helper_script("scripts/patch_entries.py", CSV_PATH, ARCHIVE_0A, 'undo', check=True)
 
         if result.returncode == 0:
-            for f in os.listdir("patch_undo"): os.remove(os.path.join("patch_undo", f))    # delete all files in the patch_undo directory
+            # Remove undo artifacts after patch_entries confirms that 0A is restored.
+            for f in os.listdir("patch_undo"):
+                os.remove(os.path.join("patch_undo", f))
             print("Done. 0A has been reverted to its original state.")
         else:
             print("ERROR: Failed to revert 0A to its original state.")
     input("Press Enter to return to the main menu...")
 
+
 def main():
-    """Main function for the NHL 2K11 Texture Tool."""
-    # create the import and export directories if it doesn't exist
+    """Create working directories and run the interactive menu loop."""
+    # Helper scripts expect these directories to exist before a workflow starts.
     Path(IN).mkdir(exist_ok=True)
     Path(OUT).mkdir(exist_ok=True)
 
