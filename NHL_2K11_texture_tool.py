@@ -22,6 +22,7 @@ IN = "import"
 OUT = "export"
 IN_IFF = "import/iff_files"
 OUT_IFF = "export/iff_files"
+TEXTURE_CSV = "export/textures.csv"
 
 
 def print_top_menu():
@@ -58,12 +59,18 @@ def run_extraction_and_rendering():
     and ``0B``, renders every resulting IFF, and records successful PNG names
     in ``export/textures.csv``.
     """
+    # setup working directories and CSV file
+    Path(OUT_IFF).mkdir(exist_ok=True) # create export/iff_files if it doesn't exist
+    if os.path.exists(f"{OUT}/textures.csv"): # check if textures.csv already exists and ask the user if they want to keep it
+        keep = input("Keep current textures.csv? y/n: ").strip().lower()
+        if keep == "n":
+            os.remove(f"{OUT}/textures.csv")
+    
+    if not os.path.exists(f"{OUT}/textures.csv"):
+        scripts.csv_utils.create_csv_file(f"{OUT}/textures.csv", ["slot name", "png name"])
+
     # Ask for archive entry names rather than requiring the user to find IFF paths.
     names = input("Enter the names of the textures to extract (space-separated): ").split()
-    Path(OUT_IFF).mkdir(exist_ok=True)
-    if os.path.exists(f"{OUT}/textures.csv"):
-        os.remove(f"{OUT}/textures.csv")
-    scripts.csv_utils.create_csv_file(f"{OUT}/textures.csv", ["slot name", "png name"])
 
     start = time.time() - 2    # timing so that only newly created IFFs are processed, not old ones from previous runs; 2 seconds is a buffer to account for any clock drift or delays in file creation
 
@@ -90,8 +97,7 @@ def run_extraction_and_rendering():
         for name in errors:
             print(f" - {name}")
 
-    print(f"Done. {OUT}/textures.csv created. \
-          \nIt will be overwritten the next time this command is run")
+    print(f"Done. {OUT}/textures.csv created.")
     input("Press Enter to return to the main menu...")
 
 
