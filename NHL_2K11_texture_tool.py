@@ -15,14 +15,14 @@ import time
 from pathlib import Path
 import scripts.csv_utils
 
-CSV_PATH = "nhl2k11_table.csv"
-ARCHIVE_0A = "0A"
+CSV_PATH = Path("nhl2k11_table.csv")
+ARCHIVE_0A = Path("0A")
 ARCHIVE_0B = "-"
-IN = "import"
-OUT = "export"
-IN_IFF = "import/iff_files"
-OUT_IFF = "export/iff_files"
-TEXTURE_CSV = "export/textures.csv"
+IN = Path("import")
+OUT = Path("export")
+IN_IFF = Path("import/iff_files")
+OUT_IFF = Path("export/iff_files")
+TEXTURES_CSV = Path("export/textures.csv")
 
 
 def print_top_menu():
@@ -60,14 +60,14 @@ def run_extraction_and_rendering():
     in ``export/textures.csv``.
     """
     # setup working directories and CSV file
-    Path(OUT_IFF).mkdir(exist_ok=True) # create export/iff_files if it doesn't exist
-    if os.path.exists(f"{OUT}/textures.csv"): # check if textures.csv already exists and ask the user if they want to keep it
+    OUT_IFF.mkdir(exist_ok=True) # create export/iff_files if it doesn't exist
+    if os.path.exists(TEXTURES_CSV): # check if textures.csv already exists and ask the user if they want to keep it
         keep = input("Keep current textures.csv? y/n: ").strip().lower()
         if keep == "n":
-            os.remove(f"{OUT}/textures.csv")
+            os.remove(TEXTURES_CSV)
     
-    if not os.path.exists(f"{OUT}/textures.csv"):
-        scripts.csv_utils.create_csv_file(f"{OUT}/textures.csv", ["slot name", "png name"])
+    if not os.path.exists(TEXTURES_CSV):
+        scripts.csv_utils.create_csv_file(TEXTURES_CSV, ["slot name", "png name"])
 
     # Ask for archive entry names rather than requiring the user to find IFF paths.
     names = input("Enter the names of the textures to extract (space-separated): ").split()
@@ -75,7 +75,7 @@ def run_extraction_and_rendering():
     start = time.time() - 2    # timing so that only newly created IFFs are processed, not old ones from previous runs; 2 seconds is a buffer to account for any clock drift or delays in file creation
 
     run_helper_script("scripts/extract_entries.py", CSV_PATH, ARCHIVE_0A, ARCHIVE_0B, OUT_IFF, *names)  # call the helper script to extract IFFs from 0A into export/iff_files
-    new_files = sorted(f for f in Path(OUT_IFF).glob("*.iff") if f.stat().st_mtime >= start)    # timing filter to only include newly created IFFs
+    new_files = sorted(f for f in OUT_IFF.glob("*.iff") if f.stat().st_mtime >= start)    # timing filter to only include newly created IFFs
 
     errors = []
     for file in new_files:  # only newly created IFFs are processed, not old ones from previous runs
@@ -90,14 +90,14 @@ def run_extraction_and_rendering():
             continue
 
         png_names = [Path(p).name for p in fields[2:]]
-        scripts.csv_utils.append_row_to_csv(f"{OUT}/textures.csv", [name] + png_names)
+        scripts.csv_utils.append_row_to_csv(TEXTURES_CSV, [name] + png_names)
 
     if errors:
         print("The following textures could not be rendered. Verify the names with the CSV file and try again")
         for name in errors:
             print(f" - {name}")
 
-    print(f"Done. {OUT}/textures.csv created.")
+    print(f"Done. {TEXTURES_CSV} created.")
     input("Press Enter to return to the main menu...")
 
 
@@ -108,16 +108,16 @@ def run_repacking():
     archive slots to replace. A dry-run patch verifies archive space before
     the real patch is applied.
     """
-    Path(IN_IFF).mkdir(exist_ok=True)
+    IN_IFF.mkdir(exist_ok=True)
 
     # The first CSV row contains headers, so begin at the first data record.
-    length = scripts.csv_utils.get_length_of_csv(f"{OUT}/textures.csv")
+    length = scripts.csv_utils.get_length_of_csv(TEXTURES_CSV)
     for record in range(1, length):
-        filename_import = scripts.csv_utils.get_field(f"{OUT}/textures.csv", record, 0)
-        filename_export = scripts.csv_utils.get_field(f"{OUT}/textures.csv", record, 0)
-        slot_0 = scripts.csv_utils.get_field(f"{OUT}/textures.csv", record, 1)
+        filename_import = scripts.csv_utils.get_field(TEXTURES_CSV, record, 0)
+        filename_export = scripts.csv_utils.get_field(TEXTURES_CSV, record, 0)
+        slot_0 = scripts.csv_utils.get_field(TEXTURES_CSV, record, 1)
         try:
-            slot_1 = scripts.csv_utils.get_field(f"{OUT}/textures.csv", record, 2)
+            slot_1 = scripts.csv_utils.get_field(TEXTURES_CSV, record, 2)
         except IndexError:
             slot_1 = None
 
@@ -130,7 +130,7 @@ def run_repacking():
     # Build alternating pairs of replacement IFF paths and destination entry names from the first column of the CSV.
     patch_args = []
     for record in range(1, length):
-        name = scripts.csv_utils.get_field(f"{OUT}/textures.csv", record, 0)
+        name = scripts.csv_utils.get_field(TEXTURES_CSV, record, 0)
         new_file = os.path.join(IN_IFF, name + ".iff")
         patch_args += [new_file, name]
 
@@ -169,8 +169,8 @@ def run_revert():
 def main():
     """Create working directories and run the interactive menu loop."""
     # Helper scripts expect these directories to exist before a workflow starts.
-    Path(IN).mkdir(exist_ok=True)
-    Path(OUT).mkdir(exist_ok=True)
+    IN.mkdir(exist_ok=True)
+    OUT.mkdir(exist_ok=True)
 
     while True:
         print_top_menu()
