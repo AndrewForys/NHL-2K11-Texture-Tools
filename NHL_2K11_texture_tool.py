@@ -31,9 +31,10 @@ def print_top_menu():
     print("By Andrew Forys (github.com/AndrewForys)")
     print("-----------------------------")
     print("1 - Extract and render textures")
-    print("2 - Repack jersey textures into .iff files and patch game archives")
-    print("3 - Revert 0A to original state")
-    print("4 - Exit")
+    print("2 - Repack jersey textures into .iff files")
+    print("3 - Patch .iff files into 0A")
+    print("4 - Revert 0A to original state")
+    print("5 - Exit")
 
 
 def run_helper_script(*args, check=True, stderr=None, stdout=None):
@@ -101,13 +102,7 @@ def run_extraction_and_rendering():
     input("Press Enter to return to the main menu...")
 
 
-def run_repacking():
-    """Rebuild edited IFFs and patch them into the extracted ``0A`` archive.
-
-    Rows in ``export/textures.csv`` identify PNG files in ``import/`` and IFF
-    archive slots to replace. A dry-run patch verifies archive space before
-    the real patch is applied.
-    """
+def rebuild_iff():
     IN_IFF.mkdir(exist_ok=True)
 
     # The first CSV row contains headers, so begin at the first data record.
@@ -116,7 +111,7 @@ def run_repacking():
         filename_import = scripts.csv_utils.get_field(TEXTURES_CSV, record, 0)
         filename_export = scripts.csv_utils.get_field(TEXTURES_CSV, record, 0)
         slot_0 = scripts.csv_utils.get_field(TEXTURES_CSV, record, 1)
-        try:
+        try:    # Some textures have only one slot, so this handles the IndexError that occurs when trying to access a non-existent second slot.
             slot_1 = scripts.csv_utils.get_field(TEXTURES_CSV, record, 2)
         except IndexError:
             slot_1 = None
@@ -126,18 +121,25 @@ def run_repacking():
         else:
             repack_args = [os.path.join(OUT_IFF, filename_export + ".iff"), os.path.join(IN_IFF, filename_import + ".iff"), '0=' + os.path.join(IN, slot_0), '1=' + os.path.join(IN, slot_1)]
         run_helper_script("scripts/tex_import.py", *repack_args, check=False)
+    input("Done. Press Enter to return to the main menu...")
 
-    # Build alternating pairs of replacement IFF paths and destination entry names from the first column of the CSV.
+def run_repacking():
+    """Patch IFF files into the extracted ``0A`` archive.
+
+    A dry-run patch verifies archive space before the real patch is applied.
+    """
+
+    # Build alternating pairs of replacement IFF paths and destination entry names from files in import/iff_files. The helper script expects this format.
     patch_args = []
-    for record in range(1, length):
-        name = scripts.csv_utils.get_field(TEXTURES_CSV, record, 0)
-        new_file = os.path.join(IN_IFF, name + ".iff")
+    for file in IN_IFF.glob("*.iff"):
+        name = file.stem
+        new_file = str(file.resolve())  # Use absolute path to avoid issues with relative paths in subprocesses.
         patch_args += [new_file, name]
 
     # Validate sizes before copying replacements into the archive.
-    dry_result = run_helper_script("scripts/patch_entries.py", CSV_PATH, ARCHIVE_0A, "copy", *patch_args, "--dry", check=True)
+    dry_result = run_helper_script("scripts/patch_entries.py", os.path.basename(CSV_PATH), os.path.basename(ARCHIVE_0A), "copy", *patch_args, "--dry", check=False)
     if dry_result.returncode == 0:
-        run_helper_script("scripts/patch_entries.py", CSV_PATH, ARCHIVE_0A, "copy", *patch_args, check=True)
+        run_helper_script("scripts/patch_entries.py", os.path.basename(CSV_PATH), os.path.basename(ARCHIVE_0A), "copy", *patch_args, check=True)
         print("Done. All files have been repacked and patched into 0A.")
         input("Press Enter to return to the main menu...")
     else:
@@ -174,14 +176,20 @@ def main():
 
     while True:
         print_top_menu()
-        choice = input("Enter your choice (1-4): ").strip()
+        choice = input("Enter your choice (1-5): ").strip()
         if choice == "1":
             run_extraction_and_rendering()
+
         elif choice == "2":
-            run_repacking()
+            rebuild_iff()
+
         elif choice == "3":
-            run_revert()
+            run_repacking()
+
         elif choice == "4":
+            run_revert()
+
+        elif choice == "5":
             print("Exiting the tool. Goodbye!")
             break
         else:
