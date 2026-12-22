@@ -6,21 +6,20 @@ version of **NHL 2K11**, plus the file-format notes they are built on.
 > **You need your own copy of the game.** This project contains no game data. It does not include any part of the
 > disc, and it does not help you obtain one. Make the disc image from a copy you legally own.
 > This is an unofficial fan project and is not affiliated with or endorsed by 2K, Visual Concepts or the NHL.
-> Please don't share modified discs or extracted game files. Share your edited PNGs and notes instead.
+> Please don't share modified discs or extracted game files.
 
 ## AI Use Notice
 These tools were developed with Anthropic Claude. Claude analyzed the file formats from data I extracted from my own copy of the game, 
-wrote much of the underlying code, and drafted this documentation. I directed the project, supplied the game files and a Dolphin memory dump, ran every script, tested results in Dolphin, and wrote the primary wrapper function `NHL_2K11_texture_tool.py`.
+wrote much of the underlying code, and drafted this documentation. I directed the project, supplied the game files and Dolphin memory dumps, ran every script, tested results in Dolphin, and wrote the primary wrapper function `NHL_2K11_texture_tool.py`.
 
 Modules primarily written by me contain attribution in their top docstring.
 
 ## What you need
 
-- Python 3.10 or newer, with `pip install numpy pillow`.
-- An extracted copy of the disc's `DATA/files/0A`. Dolphin's "Extract Entire Disc" or
-  [Wiimm's ISO Tools](https://wit.wiimm.de/wit) `wit extract` both work.
-- [Dolphin](https://dolphin-emu.org/) to test changes. It can load an extracted folder directly.
-- To build a disc image from the modified files: `wit` (console functionality untested).
+- Python 3.10 or newer, with `pip install numpy`.
+- An extracted copy of the disc's `DATA/files/0A` (extracted with Dolphin or Wiimm's ISO Tools).
+- [Wiimm's ISO Tools](https://wit.wiimm.de/wit) to extract and repack Wii disc images.
+- [Dolphin](https://dolphin-emu.org/) to test changes and extract disc images.
 
 `0A` must be exactly 2,146,435,072 bytes. The patcher refuses anything else.
 
@@ -65,32 +64,35 @@ Enter the names of the textures (found in `nhl2k11_table.csv` or `jersey_map.csv
 ```
 Enter the names of the jersey textures to extract (space-separated): uniform_buf_home uniform_base_buf_home uniform_frontend_buf_home
 ```
-This will create the .iff files and .png images along with `textures.csv` in `export/`.
-<br>**NOTE: `textures.csv` will be overwritten every time this function is called** 
+This will create the .iff files in `export/iff_files/` as well as .png images and `textures.csv` in `export/`.
 ___
 
-**`2 - Repack jersey textures into .iff files and patch game archives`**
-Rebuilds the .iff files from your edited PNGs and writes them into `0A`.
+**`2 - Repack jersey textures into .iff files`**
+Rebuilds the .iff files from your edited PNGs for every row in `textures.csv`.
 
 Before choosing this option:
 1. Put your edited PNGs in `import/`. They can have any file names, but each image must be 1024x1024 with the elements in the same positions as the original.
-2. Open `export/textures.csv` and replace the PNG names in the **second and third columns** with your files' names. The second column is texture 0 (the atlas, or the base layout for base files) and the third is texture 1 (the green element map, left empty for base files). The first column, the texture name, tells the tool which .iff to rebuild and which slot in `0A` to replace, so don't change it.
+2. Open `export/textures.csv` and replace the PNG names in the **second (and third) columns** with your files' names. The second column is texture 0 (the atlas, or the base layout for base files) and the third is texture 1 (the green element map, left empty for base files). The first column, the texture name, tells the tool which .iff to rebuild and which slot in `0A` to replace, so don't change it.
 3. Delete the rows of any textures you aren't replacing.
 
-The tool then:
-1. Builds a new .iff for every row in `textures.csv`.
-2. Runs a dry run to check that every new file fits its slot in `0A`. If any file fails, **nothing is patched**.
-3. Writes the new files into `0A`. The original bytes are saved in `patch_undo/`.
+This command will build .iff files even if they won't fit back into the game. The output will tell you the size difference between the original and new file; **it must be negative to patch into `0A`**.
 
+**`3 - Patch .iff files into 0A`**
+Patches the .iff files in `export/iff_files` into `0A`
+
+1. Runs a dry run to check that every new file fits its slot in `0A`. If any file fails, **nothing is patched**.
+2. Writes the new files into `0A`. The original bytes are saved in `patch_undo/`.
+
+The dry run will fail on the first .iff file that does not fit.
 You can repack and patch several times in a row. Each slot's original bytes are saved the first time it's patched, so option 3 always returns to the stock files.
 
-**`3 - Revert 0A to original state`**
+**`4 - Revert 0A to original state`**
 Restores every slot patched by option 2 to its original bytes and size, then removes `patch_undo/`. This returns `0A` to stock, however many times you patched. It can't undo just the latest patch.
 
 If there's nothing to revert, the tool tells you and does nothing.
 ___
 
-**`4 - Exit`**
+**`5 - Exit`**
 Closes the tool. Nothing is changed.
 ___
 
@@ -208,7 +210,8 @@ the top level. The small section of each jersey file is a GX display list (BP re
 - Replacement files must fit their slot. Textures re-encoded by these tools have come out smaller than the originals.
   The disc image itself is nearly full, so growth anywhere else is limited.
 - Texture formats other than CMPR are not decoded, so most non-jersey images won't render.
-- Other parts of a uniform (gloves, helmets, goalie equipment, etc.) are not yet decoded
+- Other parts of a uniform (gloves, helmets, goalie equipment, etc.) are not yet decoded.
+
 ## License
 
 Released into the public domain under [The Unlicense](https://unlicense.org/). See `LICENSE`.
