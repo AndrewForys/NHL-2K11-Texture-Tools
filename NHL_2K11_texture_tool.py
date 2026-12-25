@@ -27,14 +27,17 @@ TEXTURES_CSV = Path("export/textures.csv")
 
 def print_top_menu():
     """Print the main menu and available workflow options."""
-    print("===NHL 2K11 Texture Tool===")
-    print("By Andrew Forys (github.com/AndrewForys)")
-    print("-----------------------------")
-    print("1 - Extract and render textures")
-    print("2 - Repack jersey textures into .iff files")
-    print("3 - Patch .iff files into 0A")
-    print("4 - Revert 0A to original state")
-    print("5 - Exit")
+    print(
+        "===NHL 2K11 Texture Tool===\n"
+        "By Andrew Forys (github.com/AndrewForys)\n"
+        "-----------------------------\n"
+        "1 - Extract and render textures\n"
+        "2 - Repack jersey textures into .iff files\n"
+        "3 - Patch .iff files into 0A\n"
+        "4 - Revert 0A to original state\n"
+        "5 - Cleanup exported files\n"
+        "6 - Exit"
+    )
 
 
 def run_helper_script(*args, check=True, stderr=None, stdout=None):
@@ -110,7 +113,7 @@ def run_extraction_and_rendering():
 
 
 def rebuild_iff():
-    IN_IFF.mkdir(exist_ok=True)
+    IN_IFF.mkdir(exist_ok=True) # create import/iff_files if it doesn't exist
 
     # The first CSV row contains headers, so begin at the first data record.
     length = scripts.csv_utils.get_length_of_csv(TEXTURES_CSV)
@@ -175,6 +178,56 @@ def run_revert():
     input("Press Enter to return to the main menu...")
 
 
+def cleanup_exported_images():
+    """Delete all exported PNG images in the export directory."""
+    file_count = sum(1 for _ in OUT.glob("*.png")) # get the count of exported PNG images in the export directory
+    if file_count == 0:
+        input("No exported PNG images found. Press Enter to return to the cleanup menu...")
+        return
+    
+    confirmation = input(f"This will delete {file_count} exported PNG images. Type 'delete' to confirm: ").strip().lower()
+    if confirmation == "delete":
+        for file in OUT.glob("*.png"):
+            os.remove(file)
+        input("All exported images have been deleted. Press Enter to return to the cleanup menu...")
+        return
+    else:
+        input("Nothing deleted. Press Enter to return to the cleanup menu...")
+        return
+
+def cleanup_menu():
+    """Allow the user to choose which files to delete selected files from the export directory."""
+    while True:
+        cleanup_choice = input(
+            "Export cleanup options:\n"
+            "  '1' - Delete exported images\n"
+            "  '2' - Delete exported .iff files\n"
+            "  '3' - Delete textures.csv\n"
+            "  '4' - Delete all exported data\n"
+            "  'q' - Return without deleting\n"
+            "Selection: "
+        ).strip().lower()
+
+        if cleanup_choice == "1":
+            # Delete exported images
+            cleanup_exported_images()
+        elif cleanup_choice == "2":
+            # Delete extracted .iff files
+            pass
+        elif cleanup_choice == "3":
+            # Delete textures.csv
+            pass
+        elif cleanup_choice == "4":
+            # Delete all exported data
+            pass
+        elif cleanup_choice == "q":
+            print("Nothing deleted. Returning to the main menu...")
+            break
+        else:
+            print("Invalid choice; nothing deleted.")
+
+
+
 def main():
     """Create working directories and run the interactive menu loop."""
     # Helper scripts expect these directories to exist before a workflow starts.
@@ -183,20 +236,18 @@ def main():
 
     while True:
         print_top_menu()
-        choice = input("Enter your choice (1-5): ").strip()
+        choice = input("Enter your selection: ").strip()
         if choice == "1":
             run_extraction_and_rendering()
-
         elif choice == "2":
             rebuild_iff()
-
         elif choice == "3":
             run_repacking()
-
         elif choice == "4":
             run_revert()
-
         elif choice == "5":
+            cleanup_menu()
+        elif choice == "6":
             print("Exiting the tool. Goodbye!")
             break
         else:
