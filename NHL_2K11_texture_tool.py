@@ -65,17 +65,19 @@ def run_extraction_and_rendering():
     """
     # setup working directories and CSV file
     OUT_IFF.mkdir(exist_ok=True) # create export/iff_files if it doesn't exist
-    if os.path.exists(TEXTURES_CSV): # check if textures.csv already exists and ask the user if they want to keep it
-        csv_behavior = input(
-            "textures.csv options:\n"
-            "  Enter   - Append data to the existing CSV file\n"
-            "  'n'     - Create a new CSV file (overwrite existing)\n"
-            "  's'     - Skip CSV output; leave existing file unchanged\n"
-            "Selection: "
-        ).strip().lower()
+    csv_behavior = input(
+        "textures.csv options:\n"
+        "  Enter   - Append data to the existing CSV file (will create new file if it doesn't exist)\n"
+        "  'n'     - Create a new CSV file (overwrite existing)\n"
+        "  's'     - Skip CSV output; leave existing file unchanged\n"
+        "Selection: "
+    ).strip().lower()
 
+    if os.path.exists(TEXTURES_CSV): # check if textures.csv already exists
         if csv_behavior == "n":
             os.remove(TEXTURES_CSV)
+        elif csv_behavior == "s":
+            print("Skipping CSV output; existing textures.csv will remain unchanged.")
     
     if not os.path.exists(TEXTURES_CSV):
         scripts.csv_utils.create_csv_file(TEXTURES_CSV, ["slot name", "png name"])
@@ -99,6 +101,7 @@ def run_extraction_and_rendering():
         if count == 0:
             errors.append(name)
             continue
+
         if csv_behavior != "s":  # If the user chose to skip CSV output, don't write to the CSV file.
             png_names = [Path(p).name for p in fields[2:]]
             scripts.csv_utils.append_row_to_csv(TEXTURES_CSV, [name] + png_names)
@@ -178,22 +181,61 @@ def run_revert():
     input("Press Enter to return to the main menu...")
 
 
+def cleanup_counter_and_check(types):
+    """Ask the user for confirmation to delete files at a path.
+
+    Args:
+        types (list of Path): List of extensions to check for files to delete.
+
+    Returns:
+        bool: True if the user confirms deletion, False if they cancel or no files are found.
+    """
+    paths = {"png": OUT, "iff": OUT_IFF, "csv": TEXTURES_CSV} # dictionary mapping file types to their respective paths
+    delete_list = [] # create a list to hold the number and type of files that will be deleted
+    for file_type in types:
+        path = paths[file_type]
+        if file_type == "csv": # only one CSV file is expected, so check if it exists and add it to the delete list if it does
+            if path.exists():
+                delete_list.append("textures.csv")
+        count = sum(1 for _ in path.glob(f"*.{file_type}")) # get the count of files of the specified type in the path
+        if count > 0:
+            delete_list.append(f"{count} {file_type} files")
+    if not delete_list: # if no files were found to delete, inform the user and return False
+        print("No files found to delete.")
+        return False
+
+    # Ask the user for confirmation to delete the files
+    print("The following will be deleted:")
+    for item in delete_list:
+        print(f" - {item}")
+    confirmation = input("Type 'delete' to confirm: ").strip().lower()
+    if confirmation == "delete": # if the user confirms deletion, return True
+        return True
+    else: # if the user cancels deletion, inform them and return False
+        print("Deletion canceled.")
+        return False
+
+
 def cleanup_exported_images():
     """Delete all exported PNG images in the export directory."""
-    file_count = sum(1 for _ in OUT.glob("*.png")) # get the count of exported PNG images in the export directory
-    if file_count == 0:
-        input("No exported PNG images found. Press Enter to return to the cleanup menu...")
-        return
-    
-    confirmation = input(f"This will delete {file_count} exported PNG images. Type 'delete' to confirm: ").strip().lower()
-    if confirmation == "delete":
-        for file in OUT.glob("*.png"):
-            os.remove(file)
-        input("All exported images have been deleted. Press Enter to return to the cleanup menu...")
-        return
-    else:
-        input("Nothing deleted. Press Enter to return to the cleanup menu...")
-        return
+    for file in OUT.glob("*.png"):
+        os.remove(file)
+    return
+
+
+def cleanup_exported_iff_files():
+    """Delete all exported .iff files in the export/iff_files directory."""
+    for file in OUT_IFF.glob("*.iff"):
+        os.remove(file)
+    return
+
+
+def cleanup_textures_csv():
+    """Delete the textures.csv file in the export directory."""
+    if TEXTURES_CSV.exists():
+        os.remove(TEXTURES_CSV)
+    return
+
 
 def cleanup_menu():
     """Allow the user to choose which files to delete selected files from the export directory."""
@@ -210,16 +252,38 @@ def cleanup_menu():
 
         if cleanup_choice == "1":
             # Delete exported images
-            cleanup_exported_images()
+            confirm = cleanup_counter_and_check(["png"])
+            if confirm:
+                cleanup_exported_images()
+                input("All exported images have been deleted. Press Enter to return to the cleanup menu...")
+            else:
+                input("No images were deleted. Press Enter to return to the cleanup menu...")
         elif cleanup_choice == "2":
-            # Delete extracted .iff files
-            pass
+            # Delete exported .iff files
+            confirm = cleanup_counter_and_check(["iff"])
+            if confirm:
+                cleanup_exported_iff_files()
+                input("All exported .iff files have been deleted. Press Enter to return to the cleanup menu...")
+            else:
+                input("No .iff files were deleted. Press Enter to return to the cleanup menu...")
         elif cleanup_choice == "3":
             # Delete textures.csv
-            pass
+            confirm = cleanup_counter_and_check(["csv"])
+            if confirm:
+                cleanup_textures_csv()
+                input("textures.csv has been deleted. Press Enter to return to the cleanup menu...")
+            else:
+                input("textures.csv not deleted. Press Enter to return to the cleanup menu...")
         elif cleanup_choice == "4":
             # Delete all exported data
-            pass
+            confirm = cleanup_counter_and_check(["png", "iff", "csv"])
+            if confirm:
+                cleanup_exported_images()
+                cleanup_exported_iff_files()
+                cleanup_textures_csv()
+                input("All exported data has been deleted. Press Enter to return to the cleanup menu...")
+            else:
+                input("No files were deleted. Press Enter to return to the cleanup menu...")
         elif cleanup_choice == "q":
             print("Nothing deleted. Returning to the main menu...")
             break
