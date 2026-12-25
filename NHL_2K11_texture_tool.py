@@ -63,8 +63,15 @@ def run_extraction_and_rendering():
     # setup working directories and CSV file
     OUT_IFF.mkdir(exist_ok=True) # create export/iff_files if it doesn't exist
     if os.path.exists(TEXTURES_CSV): # check if textures.csv already exists and ask the user if they want to keep it
-        keep = input("Keep current textures.csv? y/n: ").strip().lower()
-        if keep == "n":
+        csv_behavior = input(
+            "textures.csv options:\n"
+            "  Enter   - Append data to the existing CSV file\n"
+            "  'n'     - Create a new CSV file (overwrite existing)\n"
+            "  's'     - Skip CSV output; leave existing file unchanged\n"
+            "Selection: "
+        ).strip().lower()
+
+        if csv_behavior == "n":
             os.remove(TEXTURES_CSV)
     
     if not os.path.exists(TEXTURES_CSV):
@@ -89,9 +96,9 @@ def run_extraction_and_rendering():
         if count == 0:
             errors.append(name)
             continue
-
-        png_names = [Path(p).name for p in fields[2:]]
-        scripts.csv_utils.append_row_to_csv(TEXTURES_CSV, [name] + png_names)
+        if csv_behavior != "s":  # If the user chose to skip CSV output, don't write to the CSV file.
+            png_names = [Path(p).name for p in fields[2:]]
+            scripts.csv_utils.append_row_to_csv(TEXTURES_CSV, [name] + png_names)
 
     if errors:
         print("The following textures could not be rendered. Verify the names with the CSV file and try again")
