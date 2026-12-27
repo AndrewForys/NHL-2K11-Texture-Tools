@@ -84,14 +84,21 @@ def csv_handling_menu():
     return csv_behavior
 
 
-def extract_iff():
+def extract_iff(ads=None):
     """Use ``extract_entries.py`` to extract user-selected textures from 0A.
+
+    Args:
+        ads (list[str], optional): List of team abbreviations for rink board ads to extract. If ``None``, the user is prompted for input.
     
     Returns:
         float: Start time of the extraction process to be used with create_png_from_iff
         so that only newly extracted files are processed.
     """
-    names = input("Enter the names of the textures to extract (space-separated): ").split()
+    if ads is not None:
+        names = [f"rink_{abbr}" for abbr in ads] if ads != ["all"] else ["rink_*"]
+    else:
+        names = input("Enter the names of the textures to extract (space-separated): ").split()
+
     start_time = time.time() - 2
     run_helper_script("scripts/extract_entries.py", CSV_PATH, ARCHIVE_0A, ARCHIVE_0B, OUT_IFF, *names)
     return start_time
@@ -138,6 +145,11 @@ def create_png_from_iff(extract_time, csv_behavior):
         input("Press Enter to return to the extract and render menu...")
 
 
+def render_ads(abbreviations):
+    """Use ads.py to extract and render rink board ads."""
+    run_helper_script("scripts/ads.py", "export", *abbreviations, check=False)
+
+
 def extract_and_render_menu():
     """Show extraction and rendering options and call the appropriate helper script."""
     OUT_IFF.mkdir(exist_ok=True)
@@ -154,7 +166,9 @@ def extract_and_render_menu():
             extract_time = extract_iff()
             create_png_from_iff(extract_time, csv_behavior)
         elif extract_choice == "2":
-            pass
+            abbreviations = input("Enter the team abbreviations to extract and render ads (space-separated, or 'all'): ").split()
+            extract_iff(abbreviations)
+            render_ads(abbreviations)
         elif extract_choice == "q":
             break
         else:
