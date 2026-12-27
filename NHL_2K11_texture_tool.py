@@ -32,7 +32,7 @@ def print_top_menu():
         "By Andrew Forys (github.com/AndrewForys)\n"
         "-----------------------------\n"
         "1 - Extract and render textures\n"
-        "2 - Repack jersey textures into .iff files\n"
+        "2 - Repack textures into .iff files\n"
         "3 - Patch .iff files into 0A\n"
         "4 - Revert 0A to original state\n"
         "5 - Cleanup exported files\n"
@@ -56,6 +56,7 @@ def run_helper_script(*args, check=True, stderr=None, stdout=None):
     return subprocess.run([sys.executable, *args], check=check, stderr=stderr, stdout=stdout, text=True)
 
 
+#region 1 - Extract ands render textures
 def run_extraction_and_rendering():
     """Extract selected IFF entries, render them, and create a texture CSV.
 
@@ -113,8 +114,10 @@ def run_extraction_and_rendering():
 
     print(f"Done. {TEXTURES_CSV} created.")
     input("Press Enter to return to the main menu...")
+#endregion 1 - Extract and render textures
 
 
+#region 2 - Repack textures into .iff files
 def rebuild_iff():
     IN_IFF.mkdir(exist_ok=True) # create import/iff_files if it doesn't exist
 
@@ -135,7 +138,10 @@ def rebuild_iff():
             repack_args = [os.path.join(OUT_IFF, filename_export + ".iff"), os.path.join(IN_IFF, filename_import + ".iff"), '0=' + os.path.join(IN, slot_0), '1=' + os.path.join(IN, slot_1)]
         run_helper_script("scripts/tex_import.py", *repack_args, check=False)
     input("Done. Press Enter to return to the main menu...")
+#endregion 2 - Repack textures into .iff files
 
+
+#region 3/4 - Patch .iff files into 0A; Revert 0A to original state
 def run_repacking():
     """Patch IFF files into the extracted ``0A`` archive.
 
@@ -179,8 +185,10 @@ def run_revert():
         else:
             print("ERROR: Failed to revert 0A to its original state.")
     input("Press Enter to return to the main menu...")
+#endregion 3/4 - Patch .iff files into 0A; Revert 0A to original state
 
 
+#region 5 - Cleanup exported files
 def cleanup_counter_and_check(types):
     """Ask the user for confirmation to delete files at a path.
 
@@ -289,7 +297,7 @@ def cleanup_menu():
             break
         else:
             print("Invalid choice; nothing deleted.")
-
+#endregion 5 - Cleanup exported files
 
 
 def main():
