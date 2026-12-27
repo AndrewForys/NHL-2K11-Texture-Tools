@@ -116,8 +116,15 @@ def run_extraction_and_rendering():
         for name in errors:
             print(f" - {name}")
 
-    print(f"Done. {TEXTURES_CSV} created.")
-    input("Press Enter to return to the main menu...")
+    if csv_behavior == "s":
+        input("Done. Press Enter to return to the main menu...")
+    elif csv_behavior == "n":
+        print(f"Done. {TEXTURES_CSV} created.")
+        input("Press Enter to return to the main menu...")
+    else:
+        print(f"Done. {TEXTURES_CSV} updated.")
+        input("Press Enter to return to the main menu...")
+
 #endregion 1
 
 
