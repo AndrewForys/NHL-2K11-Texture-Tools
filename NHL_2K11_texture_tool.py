@@ -26,7 +26,7 @@ TEXTURES_CSV = Path("export/textures.csv")
 
 
 def print_top_menu():
-    """Print the main menu and available workflow options."""
+    """Print the application's main menu and workflow options."""
     print(
         "===NHL 2K11 Texture Tool===\n"
         "By Andrew Forys (github.com/AndrewForys)\n"
@@ -56,16 +56,16 @@ def run_helper_script(*args, check=True, stderr=None, stdout=None):
     return subprocess.run([sys.executable, *args], check=check, stderr=stderr, stdout=stdout, text=True)
 
 
-#region 1 - Extract ands render textures
+#region 1 - Extract and render textures
 def run_extraction_and_rendering():
-    """Extract selected IFF entries, render them, and create a texture CSV.
+    """Extract selected IFF entries, render their textures, and record the PNG names.
 
-    The workflow asks for texture names, extracts matching entries from ``0A``
-    and ``0B``, renders every resulting IFF, and records successful PNG names
-    in ``export/textures.csv``.
+    The workflow prompts for texture names, extracts matches from ``0A``,
+    renders every newly extracted IFF, and optionally adds successful
+    slot-to-PNG mappings to ``export/textures.csv``.
     """
-    # setup working directories and CSV file
-    OUT_IFF.mkdir(exist_ok=True) # create export/iff_files if it doesn't exist
+    # Ensure the rendered IFF destination exists before extraction begins.
+    OUT_IFF.mkdir(exist_ok=True)
     csv_behavior = input(
         "textures.csv options:\n"
         "  Enter   - Append data to the existing CSV file (will create new file if it doesn't exist)\n"
@@ -74,25 +74,28 @@ def run_extraction_and_rendering():
         "Selection: "
     ).strip().lower()
 
-    if os.path.exists(TEXTURES_CSV): # check if textures.csv already exists
+    if os.path.exists(TEXTURES_CSV):
         if csv_behavior == "n":
             os.remove(TEXTURES_CSV)
         elif csv_behavior == "s":
             print("Skipping CSV output; existing textures.csv will remain unchanged.")
-    
+
     if not os.path.exists(TEXTURES_CSV):
         scripts.csv_utils.create_csv_file(TEXTURES_CSV, ["slot name", "png name"])
 
     # Ask for archive entry names rather than requiring the user to find IFF paths.
     names = input("Enter the names of the textures to extract (space-separated): ").split()
 
-    start = time.time() - 2    # timing so that only newly created IFFs are processed, not old ones from previous runs; 2 seconds is a buffer to account for any clock drift or delays in file creation
+    # Process only IFFs created by this extraction. The two-second buffer avoids
+    # including an older file whose timestamp may differ slightly from the clock.
+    start = time.time() - 2
 
-    run_helper_script("scripts/extract_entries.py", CSV_PATH, ARCHIVE_0A, ARCHIVE_0B, OUT_IFF, *names)  # call the helper script to extract IFFs from 0A into export/iff_files
-    new_files = sorted(f for f in OUT_IFF.glob("*.iff") if f.stat().st_mtime >= start)    # timing filter to only include newly created IFFs
+    run_helper_script("scripts/extract_entries.py", CSV_PATH, ARCHIVE_0A, ARCHIVE_0B, OUT_IFF, *names)
+    new_files = sorted(f for f in OUT_IFF.glob("*.iff") if f.stat().st_mtime >= start)
 
     errors = []
-    for file in new_files:  # only newly created IFFs are processed, not old ones from previous runs
+    for file in new_files:
+        # Uniform IFFs use their built-in layout; other IFF types enable auto-detection.
         extra = [] if file.stem.startswith("uniform_") else ["--auto"]
         result = run_helper_script("scripts/render_iff.py", *extra, str(file), check=False, stderr=subprocess.DEVNULL, stdout=subprocess.PIPE)
         name = file.stem
@@ -103,7 +106,8 @@ def run_extraction_and_rendering():
             errors.append(name)
             continue
 
-        if csv_behavior != "s":  # If the user chose to skip CSV output, don't write to the CSV file.
+        # Append one row for each successfully rendered texture when CSV output is enabled.
+        if csv_behavior != "s":
             png_names = [Path(p).name for p in fields[2:]]
             scripts.csv_utils.append_row_to_csv(TEXTURES_CSV, [name] + png_names)
 
@@ -114,12 +118,13 @@ def run_extraction_and_rendering():
 
     print(f"Done. {TEXTURES_CSV} created.")
     input("Press Enter to return to the main menu...")
-#endregion 1 - Extract and render textures
+#endregion 1
 
 
-#region 2 - Repack textures into .iff files
+#region 2 - Repack textures into IFF files
 def rebuild_iff():
-    IN_IFF.mkdir(exist_ok=True) # create import/iff_files if it doesn't exist
+    """Rebuild IFF files using edited PNGs listed in ``textures.csv``."""
+    IN_IFF.mkdir(exist_ok=True)
 
     # The first CSV row contains headers, so begin at the first data record.
     length = scripts.csv_utils.get_length_of_csv(TEXTURES_CSV)
@@ -127,7 +132,9 @@ def rebuild_iff():
         filename_import = scripts.csv_utils.get_field(TEXTURES_CSV, record, 0)
         filename_export = scripts.csv_utils.get_field(TEXTURES_CSV, record, 0)
         slot_0 = scripts.csv_utils.get_field(TEXTURES_CSV, record, 1)
-        try:    # Some textures have only one slot, so this handles the IndexError that occurs when trying to access a non-existent second slot.
+
+        # Some textures have only one slot, so this handles the IndexError that occurs when trying to access a non-existent second slot.
+        try:
             slot_1 = scripts.csv_utils.get_field(TEXTURES_CSV, record, 2)
         except IndexError:
             slot_1 = None
@@ -138,21 +145,22 @@ def rebuild_iff():
             repack_args = [os.path.join(OUT_IFF, filename_export + ".iff"), os.path.join(IN_IFF, filename_import + ".iff"), '0=' + os.path.join(IN, slot_0), '1=' + os.path.join(IN, slot_1)]
         run_helper_script("scripts/tex_import.py", *repack_args, check=False)
     input("Done. Press Enter to return to the main menu...")
-#endregion 2 - Repack textures into .iff files
+#endregion 2
 
 
-#region 3/4 - Patch .iff files into 0A; Revert 0A to original state
+#region 3/4 - Patch IFF files into 0A / Revert 0A to original state
 def run_repacking():
-    """Patch IFF files into the extracted ``0A`` archive.
+    """Dry-run and then patch rebuilt IFF files into ``0A``.
 
-    A dry-run patch verifies archive space before the real patch is applied.
+    The dry run verifies that all replacement files fit before the archive is
+    modified.
     """
 
-    # Build alternating pairs of replacement IFF paths and destination entry names from files in import/iff_files. The helper script expects this format.
+    # patch_entries.py expects alternating replacement-file and archive-entry-name arguments.
     patch_args = []
     for file in IN_IFF.glob("*.iff"):
         name = file.stem
-        new_file = str(file.resolve())  # Use absolute path to avoid issues with relative paths in subprocesses.
+        new_file = str(file.resolve())
         patch_args += [new_file, name]
 
     # Validate sizes before copying replacements into the archive.
@@ -185,68 +193,70 @@ def run_revert():
         else:
             print("ERROR: Failed to revert 0A to its original state.")
     input("Press Enter to return to the main menu...")
-#endregion 3/4 - Patch .iff files into 0A; Revert 0A to original state
+#endregion 3/4
 
 
 #region 5 - Cleanup exported files
 def cleanup_counter_and_check(types):
-    """Ask the user for confirmation to delete files at a path.
+    """Count matching exported files and ask the user to confirm deletion.
 
     Args:
-        types (list of Path): List of extensions to check for files to delete.
+        types (list[str]): File categories to inspect: ``png``, ``iff``, or ``csv``.
 
     Returns:
-        bool: True if the user confirms deletion, False if they cancel or no files are found.
+        bool: ``True`` if the user confirms deletion, ``False`` if they cancel or no files are found.
     """
-    paths = {"png": OUT, "iff": OUT_IFF, "csv": TEXTURES_CSV} # dictionary mapping file types to their respective paths
-    delete_list = [] # create a list to hold the number and type of files that will be deleted
+    paths = {"png": OUT, "iff": OUT_IFF, "csv": TEXTURES_CSV}
+    delete_list = []
     for file_type in types:
         path = paths[file_type]
-        if file_type == "csv": # only one CSV file is expected, so check if it exists and add it to the delete list if it does
+        if file_type == "csv":
             if path.exists():
                 delete_list.append("textures.csv")
-        count = sum(1 for _ in path.glob(f"*.{file_type}")) # get the count of files of the specified type in the path
+        count = sum(1 for _ in path.glob(f"*.{file_type}"))
         if count > 0:
             delete_list.append(f"{count} {file_type} files")
-    if not delete_list: # if no files were found to delete, inform the user and return False
+    if not delete_list:
         print("No files found to delete.")
         return False
 
-    # Ask the user for confirmation to delete the files
+    # Require an explicit typed confirmation before deleting workspace data.
     print("The following will be deleted:")
     for item in delete_list:
         print(f" - {item}")
     confirmation = input("Type 'delete' to confirm: ").strip().lower()
-    if confirmation == "delete": # if the user confirms deletion, return True
+    if confirmation == "delete":
         return True
-    else: # if the user cancels deletion, inform them and return False
+    else:
         print("Deletion canceled.")
         return False
 
 
 def cleanup_exported_images():
-    """Delete all exported PNG images in the export directory."""
+    """Delete every PNG file in the export directory."""
     for file in OUT.glob("*.png"):
         os.remove(file)
     return
 
 
 def cleanup_exported_iff_files():
-    """Delete all exported .iff files in the export/iff_files directory."""
+    """Delete every IFF file in ``export/iff_files``."""
     for file in OUT_IFF.glob("*.iff"):
         os.remove(file)
     return
 
 
 def cleanup_textures_csv():
-    """Delete the textures.csv file in the export directory."""
+    """Delete ``export/textures.csv``.
+    The conditional is included to avoid a FileNotFoundError during a delete all operation if the file doesn't exist.
+    """
     if TEXTURES_CSV.exists():
         os.remove(TEXTURES_CSV)
     return
 
 
 def cleanup_menu():
-    """Allow the user to choose which files to delete selected files from the export directory."""
+    """Show cleanup choices and call functions to delete the selected exported data."""
     while True:
         cleanup_choice = input(
             "Export cleanup options:\n"
@@ -297,7 +307,7 @@ def cleanup_menu():
             break
         else:
             print("Invalid choice; nothing deleted.")
-#endregion 5 - Cleanup exported files
+#endregion 5
 
 
 def main():
