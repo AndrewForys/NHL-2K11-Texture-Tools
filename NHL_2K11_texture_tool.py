@@ -178,7 +178,7 @@ def extract_and_render_menu():
 
 
 #region 2 - Repack textures into IFF files
-def rebuild_iff():
+def repack_iff():
     """Rebuild IFF files using edited PNGs listed in ``textures.csv``."""
     IN_IFF.mkdir(exist_ok=True)
 
@@ -201,6 +201,25 @@ def rebuild_iff():
             repack_args = [os.path.join(OUT_IFF, filename_export + ".iff"), os.path.join(IN_IFF, filename_import + ".iff"), '0=' + os.path.join(IN, slot_0), '1=' + os.path.join(IN, slot_1)]
         run_helper_script("scripts/tex_import.py", *repack_args, check=False)
     input("Done. Press Enter to return to the main menu...")
+
+def repack_iff_menu():
+    """Show repacking options and call the appropriate helper script."""
+    while True:
+        repack_choice = input(
+            "Repacking options:\n"
+            "1 - Jerseys, ice, and zamboni textures\n"
+            "2 - Rink board ads\n"
+            "q - Back to main menu\n"
+            "Enter your choice: "
+        )
+        if repack_choice == "1":
+            repack_iff()
+        elif repack_choice == "2":
+            run_helper_script("scripts/ads.py", "import", check=False)
+        elif repack_choice == "q":
+            break
+        else:
+            print("Invalid choice.")
 #endregion 2
 
 
@@ -378,7 +397,7 @@ def main():
         if choice == "1":
             extract_and_render_menu()
         elif choice == "2":
-            rebuild_iff()
+            repack_iff_menu()
         elif choice == "3":
             run_repacking()
         elif choice == "4":
