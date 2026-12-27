@@ -36,7 +36,7 @@ def print_top_menu():
         "3 - Patch .iff files into 0A\n"
         "4 - Revert 0A to original state\n"
         "5 - Cleanup exported files\n"
-        "6 - Exit"
+        "q - Exit"
     )
 
 
@@ -57,14 +57,12 @@ def run_helper_script(*args, check=True, stderr=None, stdout=None):
 
 
 #region 1 - Extract and render textures
-def run_extraction_and_rendering():
-    """Extract selected IFF entries, render their textures, and record the PNG names.
-
-    The workflow prompts for texture names, extracts matches from ``0A``,
-    renders every newly extracted IFF, and optionally adds successful
-    slot-to-PNG mappings to ``export/textures.csv``.
+def csv_handling_menu():
+    """Show CSV handling options and create the CSV file if necessary.
+    
+    Returns:
+        str: User's choice for handling the CSV file: "", "n", or "s".
     """
-    # Ensure the rendered IFF destination exists before extraction begins.
     OUT_IFF.mkdir(exist_ok=True)
     csv_behavior = input(
         "textures.csv options:\n"
@@ -80,18 +78,33 @@ def run_extraction_and_rendering():
         elif csv_behavior == "s":
             print("Skipping CSV output; existing textures.csv will remain unchanged.")
 
-    if not os.path.exists(TEXTURES_CSV):
+    if (not os.path.exists(TEXTURES_CSV)) and (csv_behavior != "s"):
         scripts.csv_utils.create_csv_file(TEXTURES_CSV, ["slot name", "png name"])
 
-    # Ask for archive entry names rather than requiring the user to find IFF paths.
+    return csv_behavior
+
+
+def extract_iff():
+    """Use ``extract_entries.py`` to extract user-selected textures from 0A.
+    
+    Returns:
+        float: Start time of the extraction process to be used with create_png_from_iff
+        so that only newly extracted files are processed.
+    """
     names = input("Enter the names of the textures to extract (space-separated): ").split()
-
-    # Process only IFFs created by this extraction. The two-second buffer avoids
-    # including an older file whose timestamp may differ slightly from the clock.
-    start = time.time() - 2
-
+    start_time = time.time() - 2
     run_helper_script("scripts/extract_entries.py", CSV_PATH, ARCHIVE_0A, ARCHIVE_0B, OUT_IFF, *names)
-    new_files = sorted(f for f in OUT_IFF.glob("*.iff") if f.stat().st_mtime >= start)
+    return start_time
+
+
+def create_png_from_iff(extract_time, csv_behavior):
+    """Use render_iff.py to convert newly extracted IFF files into PNG images.
+    
+    Args:
+        extract_time (float): Start time of the extraction process (from extract_iff) to filter for newly extracted files.
+        csv_behavior (str): User's choice for handling the CSV file: "", "n", or "s" (from csv_handling_menu).
+    """
+    new_files = sorted(f for f in OUT_IFF.glob("*.iff") if f.stat().st_mtime >= extract_time)
 
     errors = []
     for file in new_files:
@@ -106,7 +119,6 @@ def run_extraction_and_rendering():
             errors.append(name)
             continue
 
-        # Append one row for each successfully rendered texture when CSV output is enabled.
         if csv_behavior != "s":
             png_names = [Path(p).name for p in fields[2:]]
             scripts.csv_utils.append_row_to_csv(TEXTURES_CSV, [name] + png_names)
@@ -117,13 +129,36 @@ def run_extraction_and_rendering():
             print(f" - {name}")
 
     if csv_behavior == "s":
-        input("Done. Press Enter to return to the main menu...")
+        input("Done. Press Enter to return to the extract and render menu...")
     elif csv_behavior == "n":
         print(f"Done. {TEXTURES_CSV} created.")
-        input("Press Enter to return to the main menu...")
+        input("Press Enter to return to the extract and render menu...")
     else:
         print(f"Done. {TEXTURES_CSV} updated.")
-        input("Press Enter to return to the main menu...")
+        input("Press Enter to return to the extract and render menu...")
+
+
+def extract_and_render_menu():
+    """Show extraction and rendering options and call the appropriate helper script."""
+    OUT_IFF.mkdir(exist_ok=True)
+    while True:
+        extract_choice = input(
+            "Extraction and rendering options:\n"
+            "1 - Jerseys, ice, and zamboni textures\n"
+            "2 - Rink board ads\n"
+            "q - Back to main menu\n"
+            "Enter your choice: "
+        )
+        if extract_choice == "1":
+            csv_behavior = csv_handling_menu()
+            extract_time = extract_iff()
+            create_png_from_iff(extract_time, csv_behavior)
+        elif extract_choice == "2":
+            pass
+        elif extract_choice == "q":
+            break
+        else:
+            print("Invalid choice.")
 
 #endregion 1
 
@@ -327,7 +362,7 @@ def main():
         print_top_menu()
         choice = input("Enter your selection: ").strip()
         if choice == "1":
-            run_extraction_and_rendering()
+            extract_and_render_menu()
         elif choice == "2":
             rebuild_iff()
         elif choice == "3":
@@ -336,7 +371,7 @@ def main():
             run_revert()
         elif choice == "5":
             cleanup_menu()
-        elif choice == "6":
+        elif choice == "q":
             print("Exiting the tool. Goodbye!")
             break
         else:
