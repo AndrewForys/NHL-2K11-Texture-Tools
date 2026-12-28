@@ -11,6 +11,7 @@ github.com/AndrewForys
 import os
 import sys
 import subprocess
+import shutil
 import time
 from pathlib import Path
 import scripts.csv_utils
@@ -173,7 +174,6 @@ def extract_and_render_menu():
             break
         else:
             print("Invalid choice.")
-
 #endregion 1
 
 
@@ -281,13 +281,20 @@ def cleanup_counter_and_check(types):
     Returns:
         bool: ``True`` if the user confirms deletion, ``False`` if they cancel or no files are found.
     """
-    paths = {"png": OUT, "iff": OUT_IFF, "csv": TEXTURES_CSV}
+    paths = {"png": OUT, "iff": OUT_IFF, "csv": TEXTURES_CSV, "dir": OUT}
     delete_list = []
     for file_type in types:
         path = paths[file_type]
         if file_type == "csv":
             if path.exists():
                 delete_list.append("textures.csv")
+
+        if file_type == "dir":
+            dir_count = sum(1 for d in path.glob("*") if d.is_dir() and not d.name.startswith("iff_files"))
+            if dir_count > 0:
+                delete_list.append(f"{dir_count} ads folders")
+            continue
+
         count = sum(1 for _ in path.glob(f"*.{file_type}"))
         if count > 0:
             delete_list.append(f"{count} {file_type} files")
@@ -330,6 +337,14 @@ def cleanup_textures_csv():
     return
 
 
+def cleanup_ads_folders():
+    """Delete ads folders in the export directory. """
+    for folder in OUT.glob("*"):
+        if folder.is_dir() and not folder.name.startswith("iff_files"):
+            shutil.rmtree(folder)
+    return
+
+
 def cleanup_menu():
     """Show cleanup choices and call functions to delete the selected exported data."""
     while True:
@@ -338,7 +353,8 @@ def cleanup_menu():
             "  '1' - Delete exported images\n"
             "  '2' - Delete exported .iff files\n"
             "  '3' - Delete textures.csv\n"
-            "  '4' - Delete all exported data\n"
+            "  '4' - Delete ads folders\n"
+            "  '5' - Delete all exported data\n"
             "  'q' - Return without deleting\n"
             "Selection: "
         ).strip().lower()
@@ -368,12 +384,21 @@ def cleanup_menu():
             else:
                 input("textures.csv not deleted. Press Enter to return to the cleanup menu...")
         elif cleanup_choice == "4":
+            # Delete ads folders
+            confirm = cleanup_counter_and_check(["dir"])
+            if confirm:
+                cleanup_ads_folders()
+                input("All ads folders have been deleted. Press Enter to return to the cleanup menu...")
+            else:
+                input("No ads folders were deleted. Press Enter to return to the cleanup menu...")
+        elif cleanup_choice == "5":
             # Delete all exported data
-            confirm = cleanup_counter_and_check(["png", "iff", "csv"])
+            confirm = cleanup_counter_and_check(["png", "iff", "csv", "dir"])
             if confirm:
                 cleanup_exported_images()
                 cleanup_exported_iff_files()
                 cleanup_textures_csv()
+                cleanup_ads_folders()
                 input("All exported data has been deleted. Press Enter to return to the cleanup menu...")
             else:
                 input("No files were deleted. Press Enter to return to the cleanup menu...")
