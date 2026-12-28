@@ -1,4 +1,4 @@
-# NHL 2K11 (Wii) Jersey Tools
+# NHL 2K11 (Wii) Texture Tools
 
 Command-line tools for extracting, viewing and replacing textures in the Wii
 version of NHL 2K11, plus the file-format notes they are built on.
@@ -28,7 +28,7 @@ Modules primarily written by me contain attribution in their top docstring.
 | `nhl2k11_table.csv` | Table of all 2,488 archive entries: CRC32 hash, offset, size, and the file name where known (2,084 names recovered). |
 | `jersey_map.csv` | Reference list of every team's jersey files |
 | **`scripts/`** | *Helper scripts. All files below live in this folder.* |
-| &nbsp;&nbsp;&nbsp;↳ `ads.py` | 	Exports and replaces the five board ad textures in the rink_<team>.iff files, one arena at a time. |
+| &nbsp;&nbsp;&nbsp;↳ `ads.py` | 	Exports and replaces the five board ad textures in the `rink_<team>.iff` files, one arena at a time. |
 | &nbsp;&nbsp;&nbsp;↳ `cmpr.py` | GX CMPR (DXT1-style) texture decoder and encoder. Library only. |
 | &nbsp;&nbsp;&nbsp;↳ `csv_utils.py` | A set of utility functions for working with CSV files. |
 | &nbsp;&nbsp;&nbsp;↳ `extract_entries.py` | Copies entries out of `0A`/`0B` into separate files. |
@@ -167,7 +167,7 @@ python ads.py export TEAM [TEAM ...] [--export-dir DIR]
 python ads.py export all             [--export-dir DIR]
 python ads.py import                 [--import-dir DIR] [--export-dir DIR]
 ```
-Works on the five board ad textures inside rink_<team>.iff. There is no default arena: you name each team.
+Works on the five board ad textures inside `rink_<team>.iff`. There is no default arena: you name each team.
 
 - `export`: reads `export/iff_files/rink_<team>.iff` and writes the ad PNGs and `ads_manifest.json` into `export/<team>/`. all does every `rink_*.iff` in `export/iff_files`.
 - `import`: for every `import/<team>/` folder, re-encodes the PNGs that differ from the export and writes `import/iff_files/rink_<team>.iff`. PNGs you didn't change keep their original bytes, because CMPR is lossy.
